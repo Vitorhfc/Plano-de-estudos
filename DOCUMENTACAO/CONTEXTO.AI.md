@@ -24,3 +24,9 @@ Colunas: Matéria (chave), Prova, Prioridade, Status, Tópicos principais, Próx
 - Scripts clássicos (sem módulos ES), para funcionar abrindo o arquivo direto.
 - Nunca colocar o token no código.
 - Mudou uma coluna ou opção: atualizar `js/config.js` e o script.
+
+## Importação
+- `js/prompt.js`: texto do prompt
+- `js/parser.js`: separa módulos e monta as colunas
+- `js/importar.js`: modal e gravação
+- Tópicos principais = títulos dos módulos; Próximo tópico = primeiro tópico (se vazio); Prova = derivada de "Onde cai"; matéria nova: Prioridade Média e Status Não iniciado.

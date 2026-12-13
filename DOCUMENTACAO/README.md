@@ -12,3 +12,11 @@ Ao alterar o script, publique uma nova versão da implantação.
 
 ## Segurança
 O token não está no código; fica no localStorage do seu navegador. Não o versione no Git.
+
+## Importar mapa de tópicos
+1. Clique em "Gerar e importar mapa", informe a matéria e copie o prompt.
+2. Cole no chat de IA e depois cole a resposta na mesma janela.
+3. Confirme. Cada `MÓDULO N` vai para a coluna correspondente.
+
+Para respostas em partes ("CONTINUA NO MÓDULO X"), importe cada parte com o mesmo nome de matéria.
+O texto antes do MÓDULO 1 ("Antes de começar") e a verificação de cobertura não são gravados.
