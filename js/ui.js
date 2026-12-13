@@ -13,7 +13,7 @@ function opcoes(select, valores, vazio) {
 
 function campo(nome, controle) {
   controle.name = nome;
-  return el('label', {}, nome, controle);
+  return el('label', { className: 'campo' }, el('span', { className: 'rotulo', textContent: nome }), controle);
 }
 
 const UI = {
@@ -26,27 +26,49 @@ const UI = {
   resumo(itens) {
     const conta = (c, v) => itens.filter(i => i[c] === v).length;
     const dados = [
-      [itens.length, 'matérias'],
-      [conta('Status', 'Estudando'), 'estudando'],
-      [conta('Status', 'Não iniciado'), 'não iniciadas'],
-      [conta('Prioridade', 'Alta'), 'com prioridade alta']
+      { valor: itens.length, rotulo: 'matérias', tom: '' },
+      { valor: conta('Status', 'Estudando'), rotulo: 'estudando', tom: 'stat--ativo' },
+      { valor: conta('Status', 'Não iniciado'), rotulo: 'não iniciadas', tom: '' },
+      { valor: conta('Prioridade', 'Alta'), rotulo: 'com prioridade alta', tom: 'stat--alerta' }
     ];
-    $('resumo').replaceChildren(...dados.map(([n, t]) => el('div', {}, el('b', { textContent: n }), t)));
+    $('resumo').replaceChildren(...dados.map(({ valor, rotulo, tom }) =>
+      el('div', { className: ('stat ' + tom).trim() },
+        el('b', { className: 'stat__valor', textContent: valor }),
+        el('span', { className: 'stat__rotulo', textContent: rotulo }))));
   },
 
   lista(itens, aoAbrir) {
-    $('lista').replaceChildren(...itens.map(item => {
-      const qtd = CAMPOS.modulos.filter(m => String(item[m] ?? '').trim()).length;
-      const feitos = CAMPOS.concluidos.filter(c => marcado(item[c])).length;
-      const info = [item['Prova'], item['Prioridade'] && 'prioridade ' + item['Prioridade'].toLowerCase(), feitos + ' concluídos de ' + qtd + ' módulos']
-        .filter(Boolean).join(', ');
-      const botao = el('button', { type: 'button', onclick: () => aoAbrir(item) },
-        el('strong', { textContent: item[CAMPOS.materia] }),
-        el(item['Status'] === 'Estudando' ? 'mark' : 'span', { textContent: item['Status'] || 'Sem status' }),
-        el('small', { textContent: info }),
-        el('small', { textContent: item[CAMPOS.atual] ? 'Tópico atual: ' + item[CAMPOS.atual] : '' }));
-      return el('li', {}, botao);
-    }));
+    $('lista').replaceChildren(...itens.map(item => el('li', {}, this.cartao(item, aoAbrir))));
+  },
+
+  cartao(item, aoAbrir) {
+    const total = CAMPOS.modulos.filter(m => String(item[m] ?? '').trim()).length;
+    const feitos = CAMPOS.concluidos.filter(c => marcado(item[c])).length;
+    const prioridade = item['Prioridade'];
+    const status = item['Status'];
+
+    const topo = el('span', { className: 'cartao__topo' },
+      el('strong', { className: 'cartao__titulo', textContent: item[CAMPOS.materia] }),
+      el('span', { className: status === 'Estudando' ? 'selo selo--ativo' : 'selo', textContent: status || 'Sem status' }));
+
+    const meta = el('span', { className: 'cartao__meta' },
+      ...[
+        item['Prova'] && el('span', { className: 'chip', textContent: item['Prova'] }),
+        prioridade && el('span', { className: 'chip chip--prioridade', textContent: 'Prioridade ' + prioridade.toLowerCase() })
+      ].filter(Boolean));
+
+    const progresso = el('span', { className: 'cartao__progresso' },
+      el('progress', { className: 'progresso', max: Math.max(total, 1), value: feitos }),
+      el('span', { textContent: feitos + ' de ' + total + ' módulos concluídos' }));
+
+    const atual = item[CAMPOS.atual] &&
+      el('span', { className: 'cartao__atual', textContent: 'Tópico atual: módulo ' + item[CAMPOS.atual] });
+
+    const botao = el('button', { type: 'button', className: 'cartao', onclick: () => aoAbrir(item) },
+      ...[topo, meta, progresso, atual].filter(Boolean));
+    botao.dataset.prioridade = prioridade || '';
+    if (total && feitos === total) botao.dataset.completo = '';
+    return botao;
   },
 
   // Campo do módulo com botão que copia o prompt de aula
@@ -59,7 +81,7 @@ const UI = {
 
   modulo(rotulo, i, concluido) {
     const area = rotulo.lastChild;
-    const botao = el('button', { type: 'button', textContent: 'Copiar prompt de aula' });
+    const botao = el('button', { type: 'button', className: 'pequeno', textContent: 'Copiar prompt de aula' });
     const atualizar = () => {
       botao.hidden = !area.value.trim();
       botao.textContent = 'Copiar prompt de aula';
@@ -79,12 +101,13 @@ const UI = {
         j > i && form[m].value.trim() && !form[CAMPOS.concluidos[j]].checked);
       if (proximo >= 0) seletor().value = String(proximo + 1);
     };
-    const estudar = el('button', { type: 'button', textContent: 'Estudar agora',
+    const estudar = el('button', { type: 'button', className: 'pequeno', textContent: 'Estudar agora',
       onclick: () => { seletor().value = String(i + 1); seletor().scrollIntoView({ block: 'center' }); } });
     area.oninput = atualizar;
     atualizar();
     return el('div', { className: 'modulo' }, rotulo,
-      el('label', { className: 'check' }, check, 'Concluído'), estudar, botao);
+      el('div', { className: 'modulo__acoes' },
+        el('label', { className: 'check' }, check, 'Concluído'), estudar, botao));
   },
 
   formulario(item) {
@@ -105,9 +128,9 @@ const UI = {
     $('erroForm').textContent = '';
     $('campos').replaceChildren(
       materia,
-      el('div', { className: 'trio' }, ...selects),
+      el('div', { className: 'campos__trio' }, ...selects),
       this.seletorAtual(valor(CAMPOS.atual)),
-      el('details', { open: preenchidos },
+      el('details', { className: 'painel', open: preenchidos },
         el('summary', { textContent: 'Módulos' }),
         el('div', { className: 'modulos' }, ...CAMPOS.modulos.map((m, i) => this.modulo(texto(m, 'textarea'), i, marcado(item?.[CAMPOS.concluidos[i]])))))
     );

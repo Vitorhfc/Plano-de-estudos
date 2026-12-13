@@ -1,0 +1,105 @@
+.lista {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.cartao {
+  --cor-prioridade: var(--linha-forte);
+  position: relative;
+  display: grid;
+  align-items: start;
+  justify-content: stretch;
+  gap: var(--esp-2);
+  width: 100%;
+  padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-5);
+  border-color: var(--linha);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra-1);
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.cartao::before {
+  content: '';
+  position: absolute;
+  inset: -1px auto -1px -1px;
+  width: 0.4rem;
+  border-radius: var(--raio) 0 0 var(--raio);
+  background: var(--cor-prioridade);
+}
+
+.cartao:hover:not(:disabled) {
+  border-color: var(--linha-forte);
+  background: var(--folha);
+  box-shadow: var(--sombra-2);
+  transform: translateY(-1px);
+}
+
+/* #region Prioridade */
+.cartao[data-prioridade='Alta'] {
+  --cor-prioridade: var(--prioridade-alta);
+}
+
+.cartao[data-prioridade='Média'] {
+  --cor-prioridade: var(--prioridade-media);
+}
+
+.cartao[data-prioridade='Baixa'] {
+  --cor-prioridade: var(--prioridade-baixa);
+}
+/* #endregion */
+
+/* #region Conteúdo */
+.cartao__topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.cartao__titulo {
+  font: 700 1.2rem/1.3 var(--fonte-titulo);
+  overflow-wrap: anywhere;
+}
+
+.cartao__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+
+.cartao__progresso {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--esp-3);
+  font-size: 0.9rem;
+  color: var(--tinta-suave);
+}
+
+.cartao__atual {
+  justify-self: start;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--raio-p);
+  background: var(--realce);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+/* #endregion */
+
+/* #region Matéria concluída */
+.cartao[data-completo] .progresso::-webkit-progress-value {
+  background: var(--sucesso);
+}
+
+.cartao[data-completo] .progresso::-moz-progress-bar {
+  background: var(--sucesso);
+}
+/* #endregion */
+
+@media (max-width: 40rem) {
+  .cartao__titulo {
+    font-size: 1.1rem;
+  }
+}

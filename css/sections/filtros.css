@@ -1,0 +1,46 @@
+.filtros {
+  display: grid;
+  gap: var(--esp-2);
+  padding: var(--esp-3);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--folha);
+  box-shadow: var(--sombra-1);
+}
+
+.busca {
+  position: relative;
+}
+
+.busca__icone {
+  position: absolute;
+  top: 50%;
+  left: 0.85rem;
+  transform: translateY(-50%);
+  color: var(--tinta-suave);
+  pointer-events: none;
+}
+
+.busca input {
+  padding-left: 2.75rem;
+}
+
+@media (min-width: 40rem) {
+  .filtros {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .busca {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 56rem) {
+  .filtros {
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  }
+
+  .busca {
+    grid-column: auto;
+  }
+}

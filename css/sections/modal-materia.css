@@ -1,0 +1,78 @@
+.campos {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.campos__trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-3);
+}
+
+/* #region Módulos */
+.modulos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--esp-3);
+  padding: 0 var(--esp-4) var(--esp-4);
+}
+
+.modulo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding: var(--esp-3);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--folha);
+  transition:
+    border-color var(--transicao),
+    background-color var(--transicao);
+}
+
+.modulo .rotulo {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--tinta-suave);
+}
+
+.modulo textarea {
+  min-height: 5.5rem;
+  font-size: 0.95rem;
+}
+
+.modulo__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.modulo__acoes .check {
+  margin-right: auto;
+}
+
+.modulo:has(.check input:checked) {
+  border-color: var(--sucesso);
+  background: var(--sucesso-suave);
+}
+
+.modulo:has(.check input:checked) .rotulo {
+  color: var(--sucesso);
+}
+/* #endregion */
+
+@media (max-width: 40rem) {
+  .campos__trio {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .campos__trio > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .modulos {
+    grid-template-columns: 1fr;
+    padding-inline: var(--esp-3);
+  }
+}

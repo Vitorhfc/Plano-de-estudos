@@ -29,3 +29,8 @@ Cole `apps-script/preparar-colunas.gs` no projeto Apps Script e execute `prepara
 
 ## Progresso
 Marque "Concluído" em cada módulo. "Estudar agora" define o tópico atual, em qualquer ordem. Clique em "Salvar matéria" para gravar.
+
+## Estrutura do CSS
+O `index.html` carrega só `css/main.css`, que importa os módulos de `base/`, `layout/`, `components/` e `sections/`.
+Para criar um estilo novo, coloque-o no módulo da área correspondente (ou crie um arquivo) e registre o `@import` em `css/main.css`.
+Cores e medidas ficam em `css/base/tokens.css`. O tema escuro segue a preferência do sistema.

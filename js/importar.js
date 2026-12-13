@@ -1,5 +1,8 @@
 const form = $('formImportar');
-const msg = texto => { $('msgImportar').textContent = texto; };
+const msg = (texto, tipo = '') => {
+  $('msgImportar').textContent = texto;
+  $('msgImportar').dataset.tipo = tipo;
+};
 
 $('btnImportar').onclick = () => {
   form.reset();
@@ -10,11 +13,11 @@ $('btnImportar').onclick = () => {
 
 $('btnCopiar').onclick = async () => {
   const materia = form.elements.materia.value.trim();
-  if (!materia) return msg('Informe a matéria.');
+  if (!materia) return msg('Informe a matéria.', 'erro');
   const prompt = montarPrompt(materia);
   try {
     await navigator.clipboard.writeText(prompt);
-    msg('Prompt copiado. Cole no chat de IA e traga a resposta para cá.');
+    msg('Prompt copiado. Cole no chat de IA e traga a resposta para cá.', 'sucesso');
   } catch {
     form.elements.resposta.value = prompt;
     msg('Não foi possível copiar. Copie o texto do campo abaixo e apague antes de colar a resposta.');
@@ -52,7 +55,7 @@ form.onsubmit = async e => {
     $('dlgImportar').close();
     await carregar();
   } catch (err) {
-    msg(err.message);
+    msg(err.message, 'erro');
   } finally {
     botao.disabled = false;
   }

@@ -1,0 +1,97 @@
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.rotulo {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.campo:has(:required) .rotulo::after {
+  content: ' *';
+  color: var(--alerta);
+}
+
+.dica {
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+
+/* #region Controles */
+input:not([type='checkbox']),
+select,
+textarea {
+  width: 100%;
+  min-height: var(--altura-controle);
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  background-color: var(--folha);
+  color: inherit;
+  font: inherit;
+  transition:
+    border-color var(--transicao),
+    box-shadow var(--transicao);
+}
+
+input:not([type='checkbox']):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid transparent;
+  border-color: var(--tinta);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--foco) 45%, transparent);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--tinta-suave);
+  opacity: 0.8;
+}
+
+input[type='search'] {
+  appearance: none;
+}
+
+textarea {
+  min-height: 6rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+select {
+  padding-right: 2.5rem;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.35rem) 50%,
+    calc(100% - 1rem) 50%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+/* #endregion */
+
+/* #region Checkbox */
+input[type='checkbox'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--primario);
+  cursor: pointer;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 2.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* #endregion */

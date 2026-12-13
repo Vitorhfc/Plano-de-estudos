@@ -1,0 +1,68 @@
+.topo {
+  background: var(--folha);
+  border-bottom: 1px solid var(--linha);
+  box-shadow: var(--sombra-1);
+}
+
+.topo__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  padding-block: var(--esp-4);
+}
+
+.topo__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+
+/* #region Marca */
+.marca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.marca__icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--raio);
+  background: var(--realce);
+}
+
+.marca h1 {
+  display: inline;
+  background: linear-gradient(transparent 62%, var(--realce) 62%);
+}
+
+.marca__sub {
+  margin-top: var(--esp-1);
+  font-size: 0.9rem;
+  color: var(--tinta-suave);
+}
+/* #endregion */
+
+@media (max-width: 40rem) {
+  .topo__acoes {
+    width: 100%;
+  }
+
+  .topo__acoes button:not(.btn-icone) {
+    flex: 1;
+  }
+
+  .topo__acoes button.primario {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .topo__acoes .btn-icone {
+    order: 1;
+  }
+}

@@ -1,6 +1,12 @@
 let materias = [];
 let atual = null; // matéria em edição; null = criação
 
+function avisar(texto = '', tipo = '') {
+  const aviso = $('aviso');
+  aviso.textContent = texto;
+  aviso.dataset.tipo = tipo;
+}
+
 function filtrar() {
   const termo = $('busca').value.trim().toLowerCase();
   const filtros = { 'Prova': $('fProva').value, 'Prioridade': $('fPrioridade').value, 'Status': $('fStatus').value };
@@ -8,8 +14,8 @@ function filtrar() {
     Object.entries(filtros).every(([k, v]) => !v || m[k] === v) &&
     [CAMPOS.materia, ...CAMPOS.modulos].some(c => String(m[c] ?? '').toLowerCase().includes(termo)));
   UI.lista(visiveis, abrir);
-  $('aviso').textContent = visiveis.length ? '' :
-    materias.length ? 'Nenhuma matéria com esses filtros.' : 'Nenhuma matéria ainda. Clique em "Nova matéria".';
+  const vazio = materias.length ? 'Nenhuma matéria com esses filtros.' : 'Nenhuma matéria ainda. Clique em "Nova matéria".';
+  avisar(visiveis.length ? '' : vazio);
 }
 
 function abrir(item) {
@@ -18,13 +24,13 @@ function abrir(item) {
 }
 
 async function carregar() {
-  $('aviso').textContent = 'Carregando...';
+  avisar('Carregando...');
   try {
     materias = await Api.listar();
     UI.resumo(materias);
     filtrar();
   } catch (e) {
-    $('aviso').textContent = e.message;
+    avisar(e.message, 'erro');
   }
 }
 
