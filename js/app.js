@@ -6,7 +6,7 @@ function filtrar() {
   const filtros = { 'Prova': $('fProva').value, 'Prioridade': $('fPrioridade').value, 'Status': $('fStatus').value };
   const visiveis = materias.filter(m =>
     Object.entries(filtros).every(([k, v]) => !v || m[k] === v) &&
-    [CAMPOS.materia, CAMPOS.topicos, CAMPOS.proximo].some(c => String(m[c] ?? '').toLowerCase().includes(termo)));
+    [CAMPOS.materia, ...CAMPOS.modulos].some(c => String(m[c] ?? '').toLowerCase().includes(termo)));
   UI.lista(visiveis, abrir);
   $('aviso').textContent = visiveis.length ? '' :
     materias.length ? 'Nenhuma matéria com esses filtros.' : 'Nenhuma matéria ainda. Clique em "Nova matéria".';
@@ -46,6 +46,7 @@ async function executar(acao) {
 $('formMateria').onsubmit = e => {
   e.preventDefault();
   const dados = Object.fromEntries(new FormData(e.target));
+  CAMPOS.concluidos.forEach(c => dados[c] = e.target.elements[c].checked);
   const nome = dados[CAMPOS.materia] = dados[CAMPOS.materia].trim();
   // O script não valida nome duplicado ao renomear, então validamos aqui
   const duplicada = materias.some(m => m !== atual && String(m[CAMPOS.materia]).trim().toLowerCase() === nome.toLowerCase());

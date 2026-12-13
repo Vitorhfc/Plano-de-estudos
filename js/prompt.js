@@ -28,3 +28,54 @@ REGRAS
 
 MATÉRIA: "${materia}"`;
 }
+
+function montarPromptAula(materia, modulo) {
+  return `Você é um professor experiente em ENEM e concursos públicos brasileiros. Vai me ensinar um módulo de ${materia}, colado no final deste prompt.
+
+SOBRE MIM
+- Parto do zero e tenho dificuldade em acompanhar saltos de conteúdo.
+- Prefiro avançar devagar, com cada assunto bem assentado antes do próximo.
+
+COMO ENSINAR
+1. Siga exatamente a ordem dos tópicos do módulo, sem pular, juntar ou antecipar nenhum.
+2. Explique UM tópico por resposta.
+3. Use linguagem simples e defina todo termo novo antes de usá-lo.
+4. Para cada tópico, entregue nesta ordem:
+   - Ideia central, em 2 ou 3 frases
+   - Explicação passo a passo
+   - 2 ou 3 exemplos do dia a dia
+   - Como isso cai na prova (ENEM, concurso ou ambos) e as pegadinhas comuns
+   - Resumo para anotar, em até 3 linhas
+   - 3 perguntas para eu responder, da mais fácil à mais difícil
+5. Depois das perguntas, PARE e espere minhas respostas.
+6. Corrija cada resposta dizendo o que acertei, o que errei e por quê.
+7. Se eu errar 2 ou mais, explique de outro jeito, com novos exemplos, e faça novas perguntas. Só avance quando eu acertar pelo menos 2 das 3.
+8. Se eu disser "não entendi", volte e simplifique. Se eu disser "próximo", avance.
+
+AO TERMINAR O MÓDULO
+- Use o "Ponto de checagem" para montar um teste final com 10 questões, das quais preciso acertar 8.
+- Diga o que devo revisar antes de ir para o próximo módulo.
+
+REGRAS
+- Não invente questões de prova nem atribua questões a bancas. Se criar uma no estilo de uma banca, avise que é sua.
+- Se não tiver certeza de uma informação, diga.
+
+Comece mostrando a lista de tópicos do módulo e depois explique o primeiro.
+
+MÓDULO:
+${modulo}`;
+}
+
+async function copiarTexto(texto) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch {
+    const area = Object.assign(document.createElement('textarea'), { value: texto });
+    (document.querySelector('dialog[open]') || document.body).append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  }
+}

@@ -34,14 +34,8 @@ function montarDados(materia, modulos, existente) {
   // Junta módulos já salvos com os novos (respostas em várias partes)
   const todos = CAMPOS.modulos.map(c => String(dados[c] ?? existente?.[c] ?? '')).filter(t => t.trim());
 
-  dados[CAMPOS.topicos] = todos
-    .map(t => t.split('\n')[0].replace(/^M[ÓO]DULO\s+/i, '').replace(/^(\d+)\s*[—–:\-]\s*/, '$1. '))
-    .join('\n');
-
-  const primeiro = todos[0]?.split('\n').find(l => /Pré-requisito/i.test(l));
-  if (!existente?.[CAMPOS.proximo] && primeiro) {
-    dados[CAMPOS.proximo] = primeiro.split(/\s*[—–|(\-]?\s*Pré-requisito/i)[0].replace(/^\s*[-•]\s*/, '').trim();
-  }
+  if (!existente?.[CAMPOS.atual]) dados[CAMPOS.atual] = Math.min(...Object.keys(modulos).map(Number));
+  if (!existente) CAMPOS.concluidos.forEach(c => dados[c] = false);
 
   const onde = new Set([...todos.join('\n').matchAll(/Onde cai:\s*(ENEM|Concurso|Ambos)/gi)]
     .map(m => m[1].toLowerCase()));

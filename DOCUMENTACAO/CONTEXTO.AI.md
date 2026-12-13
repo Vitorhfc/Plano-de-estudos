@@ -15,7 +15,7 @@ Actions: listar, obter, resumo, criar, atualizar, modulos, remover.
 O front usa listar, criar, atualizar e remover.
 
 ## Planilha
-Colunas: Matéria (chave), Prova, Prioridade, Status, Tópicos principais, Próximo tópico, MÓDULO 1 a 18.
+Colunas: Matéria (chave), Prova, Prioridade, Status, Tópico atual (número de 1 a 18), MÓDULO 1 a 18, CONCLUÍDO 1 a 18 (true/false).
 - Prova: ENEM, Ambos, Concurso
 - Prioridade: Alta, Média, Baixa
 - Status: Não iniciado, Estudando
@@ -29,4 +29,5 @@ Colunas: Matéria (chave), Prova, Prioridade, Status, Tópicos principais, Próx
 - `js/prompt.js`: texto do prompt
 - `js/parser.js`: separa módulos e monta as colunas
 - `js/importar.js`: modal e gravação
-- Tópicos principais = títulos dos módulos; Próximo tópico = primeiro tópico (se vazio); Prova = derivada de "Onde cai"; matéria nova: Prioridade Média e Status Não iniciado.
+- Tópico atual = primeiro módulo importado (se vazio); Prova = derivada de "Onde cai"; matéria nova: Prioridade Média e Status Não iniciado.
+- `montarPromptAula` (js/prompt.js): prompt de aula, usado pelo botão de cada módulo em `js/ui.js`.

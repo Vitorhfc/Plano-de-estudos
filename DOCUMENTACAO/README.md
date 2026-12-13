@@ -20,3 +20,12 @@ O token não está no código; fica no localStorage do seu navegador. Não o ver
 
 Para respostas em partes ("CONTINUA NO MÓDULO X"), importe cada parte com o mesmo nome de matéria.
 O texto antes do MÓDULO 1 ("Antes de começar") e a verificação de cobertura não são gravados.
+
+## Estudar um módulo
+Abra a matéria, expanda "Módulos" e clique em "Copiar prompt de aula". Cole o texto em um chat de IA.
+
+## Preparar a planilha
+Cole `apps-script/preparar-colunas.gs` no projeto Apps Script e execute `prepararColunas()` uma vez.
+
+## Progresso
+Marque "Concluído" em cada módulo. "Estudar agora" define o tópico atual, em qualquer ordem. Clique em "Salvar matéria" para gravar.
