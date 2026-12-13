@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plano de Estudos</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Plano de Estudos</h1>
+  <div class="acoes">
+    <button id="btnConfig">Configurar API</button>
+    <button id="btnRecarregar">Recarregar</button>
+    <button id="btnNova" class="primario">Nova matéria</button>
+  </div>
+</header>
+<main>
+  <section id="resumo" aria-label="Resumo"></section>
+  <section class="filtros">
+    <input id="busca" type="search" placeholder="Buscar matéria ou tópico" aria-label="Buscar">
+    <select id="fProva" aria-label="Prova"></select>
+    <select id="fPrioridade" aria-label="Prioridade"></select>
+    <select id="fStatus" aria-label="Status"></select>
+  </section>
+  <p id="aviso" role="status"></p>
+  <ul id="lista"></ul>
+</main>
+
+<dialog id="dlgMateria">
+  <form id="formMateria">
+    <h2 id="tituloForm"></h2>
+    <div id="campos"></div>
+    <p class="erro" id="erroForm" role="alert"></p>
+    <div class="acoes">
+      <button type="button" id="btnExcluir" class="perigo">Excluir</button>
+      <button type="button" data-fechar>Cancelar</button>
+      <button class="primario" id="btnSalvar">Salvar matéria</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgConfig">
+  <form id="formConfig">
+    <h2>Configurar API</h2>
+    <label>URL do app da Web (termina em /exec)<input name="url" type="url" required></label>
+    <label>Token<input name="token" type="password" required></label>
+    <p>Os dados ficam salvos apenas neste navegador.</p>
+    <div class="acoes">
+      <button type="button" data-fechar>Cancelar</button>
+      <button class="primario">Salvar e conectar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
