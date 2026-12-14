@@ -1,56 +1,41 @@
-# Integrar biblioteca EPUB ao Google Apps Script
+# Integração da biblioteca EPUB com Google Drive
 
-O ZIP recebido contém o front-end, mas não contém o projeto Apps Script que já atende à planilha. Por isso, a integração do servidor está separada e não altera nem substitui o `doPost` existente.
+O front-end já chama três ações na API existente: `epub_listar`, `epub_enviar` e `epub_baixar`. O arquivo `apps-script/PlanoDeEstudos-integrado.gs` contém o código da planilha fornecido pelo usuário, preservado e ampliado com essas três ações e as funções do Google Drive.
 
-## 1. Adicionar o arquivo servidor
+## 1. Segurança: troque o token exposto
 
-1. Abra o projeto Apps Script usado pela planilha.
-2. Crie um arquivo de script chamado `biblioteca-epub.gs`.
-3. Copie o conteúdo de `apps-script/biblioteca-epub.gs` deste projeto.
-4. Salve.
+O token anterior foi compartilhado em uma conversa e deve ser considerado comprometido. Gere um novo token forte (por exemplo, uma sequência aleatória de pelo menos 32 bytes), substitua `COLOQUE_AQUI_UM_NOVO_TOKEN_FORTE` no arquivo integrado e atualize o mesmo token na configuração da API do front-end. Não reutilize o token antigo.
 
-## 2. Criar a pasta no Drive
+## 2. Atualizar o Apps Script
 
-1. No editor do Apps Script, selecione a função `prepararBibliotecaEpub`.
-2. Execute uma vez e autorize o acesso ao Google Drive.
-3. A função cria a pasta **Biblioteca EPUB - Plano de Estudos** e guarda o ID em Script Properties.
-4. Coloque nessa pasta os EPUBs que deseja sincronizar. A pasta não precisa ser pública.
+1. Faça uma cópia de segurança do código atual.
+2. No projeto Apps Script vinculado à planilha, abra o arquivo que contém o código enviado.
+3. Para evitar funções duplicadas, substitua o conteúdo desse arquivo pelo conteúdo de `apps-script/PlanoDeEstudos-integrado.gs`. Se houver outros arquivos `.gs` com funções adicionais que você não compartilhou, mantenha-os e confira se não há nomes duplicados.
+4. Salve o projeto.
+5. No seletor de funções, escolha `prepararBibliotecaEpub` e clique em **Executar**.
+6. Autorize o acesso ao Google Drive. A função cria a pasta privada **Biblioteca EPUB - Plano de Estudos** e guarda seu ID nas propriedades do script.
+7. Abra o Google Drive e coloque nessa pasta os EPUBs que deseja sincronizar.
 
-## 3. Conectar as ações ao doPost existente
+## 3. Atualizar a implantação
 
-No `doPost(e)` atual, localize o ponto em que o JSON é interpretado e o token já foi validado. Antes do tratamento das ações antigas, acrescente:
+1. No Apps Script, vá a **Implantar > Gerenciar implantações**.
+2. Edite a implantação do tipo app da Web.
+3. Selecione **Nova versão** e mantenha a URL `/exec` usada pelo front-end.
+4. Preserve as permissões de execução e acesso já necessárias à integração atual. O script deve executar com a conta que tem acesso à pasta privada do Drive.
+5. Atualize o token na configuração do Plano de Estudos e recarregue a aplicação.
 
-```javascript
-if (String(payload.action || '').startsWith('epub_')) {
-  return ContentService
-    .createTextOutput(JSON.stringify({ ok: true, data: processarAcaoEpub_(payload) }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-```
+## 4. Usar
 
-Nesse exemplo, `payload` deve ser o objeto retornado por `JSON.parse(e.postData.contents)`. Se o seu código usa outro nome para esse objeto, ajuste apenas esse identificador. **Não mova nem remova a validação do token**: o bloco precisa ficar depois dela para que as ações do Drive usem exatamente a autenticação existente.
+- **Sincronizar:** lista os arquivos `.epub` existentes na pasta do Drive.
+- **Enviar EPUB:** envia um EPUB local para a mesma pasta.
+- **Abrir:** baixa o livro pela API autenticada e mantém uma cópia em cache no IndexedDB.
+- **Arquivos adicionados diretamente ao Drive:** aparecem ao clicar em sincronizar.
+- A abertura de EPUB local continua disponível.
 
-Se o `doPost` atual já possui um `try/catch` que padroniza erros, mantenha o bloco dentro desse fluxo para que exceções de `processarAcaoEpub_` sejam convertidas no formato `{ ok: false, error }` já usado pela API.
+## 5. Limites e observações
 
-## 4. Publicar
-
-1. Salve o projeto Apps Script.
-2. Vá em **Implantar > Gerenciar implantações**.
-3. Edite a implantação do app da Web e selecione **Nova versão**.
-4. Mantenha a mesma URL `/exec` e as permissões já usadas pelo Plano de Estudos.
-5. Recarregue o front-end.
-
-## Como funciona
-
-- **Sincronizar:** lista os arquivos `.epub` da pasta do Drive.
-- **Enviar EPUB:** valida e envia um arquivo local para a pasta.
-- **Abrir livro do Drive:** baixa o EPUB pela API autenticada e guarda uma cópia em cache no IndexedDB para leitura.
-- **Abrir local:** continua funcionando como antes.
-- A posição de leitura continua salva no navegador atual (IndexedDB), como no leitor original; ela ainda não é sincronizada entre dispositivos.
-
-## Limites e segurança
-
-- O limite conservador de envio/download é 15 MB por EPUB, devido ao transporte base64 pelo Apps Script.
-- O código verifica que um arquivo baixado pertence à pasta configurada.
-- Não torne a pasta pública. O acesso deve ocorrer pelo Apps Script executado na conta proprietária e protegido pelo token já existente.
-- Remover um livro da biblioteca local não apaga o arquivo no Drive.
+- O limite de envio e download está configurado em 15 MB por EPUB para manter o transporte base64 dentro de limites conservadores do Apps Script.
+- A pasta do Drive não deve ser compartilhada publicamente. As operações passam pelo Apps Script e pelo token.
+- A API valida que o arquivo solicitado pertence à pasta da biblioteca.
+- O progresso de leitura permanece local no navegador; ainda não é sincronizado entre dispositivos.
+- Esta integração não foi executada na conta Google do usuário. A autorização do Drive, a atualização da implantação e o teste real dependem da conta proprietária.
