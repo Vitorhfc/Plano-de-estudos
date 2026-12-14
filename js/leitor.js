@@ -67,6 +67,7 @@ const Leitor = {
     await gravacao; // a lista precisa mostrar a posição recém-salva
     await this.desenharBiblioteca();
     this.sincronizarDrive({ silencioso: true });
+    Notas.retomar();
   },
 
   mensagem(texto, tipo = '') {
@@ -152,8 +153,10 @@ const Leitor = {
       const id = 'drive:' + meta.id;
       let anterior = null;
       try { anterior = await Biblioteca.obter(id); } catch { /* primeira abertura */ }
+      const remotas = await Anot.ler(await blob.arrayBuffer());
+      const anotacoes = Anot.mesclar(anterior?.anotacoes, remotas);
       const registro = { id, driveId: meta.id, origem: 'drive', titulo: livro.titulo, autor: livro.autor, total: livro.total,
-        adicionadoEm: anterior?.adicionadoEm ?? Date.now(), lidoEm: Date.now(), posicao: anterior?.posicao ?? { indice: 0, rolagem: 0 } };
+        adicionadoEm: anterior?.adicionadoEm ?? Date.now(), lidoEm: Date.now(), posicao: anterior?.posicao ?? { indice: 0, rolagem: 0 }, anotacoes, pendente: !Anot.igual(anotacoes, remotas) };
       await Biblioteca.salvar(registro, blob);
       await this.comecar(livro, id, registro.posicao);
       this.statusDrive('Livro aberto e armazenado em cache neste navegador.', 'sucesso');
@@ -202,7 +205,8 @@ const Leitor = {
       const meta = {
         id, titulo: livro.titulo, autor: livro.autor, total: livro.total,
         adicionadoEm: anterior?.adicionadoEm ?? Date.now(), lidoEm: Date.now(),
-        posicao: anterior?.posicao ?? { indice: 0, rolagem: 0 }
+        posicao: anterior?.posicao ?? { indice: 0, rolagem: 0 },
+        anotacoes: Anot.mesclar(anterior?.anotacoes, await Anot.ler(await arquivo.arrayBuffer()))
       };
       let salvo = true;
       try { await Biblioteca.salvar(meta, arquivo); } catch { salvo = false; }
@@ -232,12 +236,14 @@ const Leitor = {
       return el('li', {}, b);
     }));
     $('avisoLeitura').textContent = '';
+    await Notas.abrir(livro, id);
     await this.irPara(Math.min(posicao?.indice ?? 0, livro.total - 1), { rolagem: posicao?.rolagem ?? 0 });
+    Notas.sincronizar(id);
   },
 
   avisarLeitura(texto) { $('avisoLeitura').textContent = texto; },
 
-  async irPara(i, { rolagem = 0, fragmento = '' } = {}) {
+  async irPara(i, { rolagem = 0, fragmento = '', grifo = '' } = {}) {
     if (!this.livro || i < 0 || i >= this.livro.total) return;
     const token = ++this.token;
     if (this.indice >= 0 && i !== this.indice) await this.salvarPosicao();
@@ -245,7 +251,7 @@ const Leitor = {
       const html = await this.livro.capitulo(i);
       if (token !== this.token) return;
       this.indice = i;
-      this.pendente = { rolagem, fragmento };
+      this.pendente = { rolagem, fragmento, grifo };
       $('quadro').srcdoc = this.montarDocumento(html);
       this.atualizarBarra();
     } catch (e) {
@@ -270,6 +276,7 @@ const Leitor = {
   },
 
   alternarSumario() {
+    $('painelNotas').hidden = true;
     $('sumario').hidden = !$('sumario').hidden;
     $('sumario').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
   },
@@ -280,7 +287,12 @@ const Leitor = {
     if (!doc?.body || !this.livro) return;
     doc.addEventListener('click', e => {
       const a = e.target.closest?.('a');
-      if (!a) return;
+      if (!a) {
+        const m = e.target.closest?.('mark[data-plano]');
+        const item = m && doc.getSelection().isCollapsed && Notas.itens.find(x => x.id === m.dataset.id);
+        if (item) Notas.editar(item);
+        return;
+      }
       e.preventDefault();
       if (a.dataset.epubCaminho !== undefined) this.seguirLink(a.dataset.epubCaminho, a.dataset.epubFragmento);
       else if (a.target === '_blank' && a.href) window.open(a.href, '_blank', 'noopener,noreferrer');
@@ -295,10 +307,11 @@ const Leitor = {
     });
     doc.addEventListener('scroll', () => this.agendarSalvar(), { passive: true });
 
-    const { rolagem = 0, fragmento = '' } = this.pendente || {};
+    Notas.ligar(doc);
+    const { rolagem = 0, fragmento = '', grifo = '' } = this.pendente || {};
     this.pendente = null;
-    const alvo = fragmento && (doc.getElementById(fragmento) || doc.getElementsByName(fragmento)[0]);
-    if (alvo) alvo.scrollIntoView();
+    const alvo = grifo ? doc.querySelector(`mark[data-id="${CSS.escape(grifo)}"]`) : fragmento && (doc.getElementById(fragmento) || doc.getElementsByName(fragmento)[0]);
+    if (alvo) alvo.scrollIntoView({ block: grifo ? 'center' : 'start' });
     else if (rolagem > 0) {
       const raiz = doc.documentElement;
       raiz.scrollTop = rolagem * (raiz.scrollHeight - raiz.clientHeight);
@@ -315,7 +328,7 @@ const Leitor = {
   },
 
   tecla(e) {
-    if ($('leitor').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    if ($('leitor').hidden || $('dlgNota').open || e.altKey || e.ctrlKey || e.metaKey) return;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName)) return;
     const lendo = !$('leitorLeitura').hidden;
     if (e.key === 'Escape') {
@@ -403,6 +416,12 @@ const Leitor = {
       img, svg { max-width: 100%; height: auto; }
       hr { border: 0; border-top: 1px solid ${v('--linha')}; margin: 2rem 0; }
       mark { background: ${v('--realce')}; color: inherit; }
+      mark[data-plano] { cursor: pointer; }
+      mark[data-cor='amarelo'] { background: rgb(255 213 0 / .4); }
+      mark[data-cor='verde'] { background: rgb(80 200 90 / .35); }
+      mark[data-cor='azul'] { background: rgb(70 150 255 / .35); }
+      mark[data-cor='rosa'] { background: rgb(255 90 160 / .35); }
+      mark[data-nota] { border-bottom: 2px dotted currentColor; }
       :focus-visible { outline: 3px solid ${v('--foco')}; outline-offset: 2px; }
     `;
   },

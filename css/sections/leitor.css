@@ -393,3 +393,12 @@ body:has(.leitor:not([hidden])) {
     margin-right: auto;
   }
 }
+
+/* #region Anotações */
+.barra-grifo { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); padding: var(--esp-2); background: var(--folha); border-top: 1px solid var(--linha); }
+.barra-grifo button[data-cor] { width: 2.5rem; border: 1px solid var(--linha-forte); color: #172a54; }
+.sumario--notas { right: 0; left: auto; }
+.anotacao { display: grid; justify-items: end; border-bottom: 1px solid var(--linha); padding-bottom: var(--esp-2); }
+.anotacao .sumario__item { display: grid; overflow-wrap: anywhere; }
+.anotacoes__acoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+/* #endregion */

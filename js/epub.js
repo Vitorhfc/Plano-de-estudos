@@ -113,6 +113,7 @@ const Epub = {
         const atual = spine[i].caminho;
         const doc = new DOMParser().parseFromString(await texto(atual), 'text/html');
         doc.querySelectorAll('script, style, link, meta, iframe, object, embed, audio, video, base, form').forEach(n => n.remove());
+        Anot.limpar(doc.body); // os grifos são redesenhados pelo leitor
         for (const n of doc.body.querySelectorAll('*')) {
           for (const a of [...n.attributes]) {
             if (/^on/i.test(a.name) || a.name === 'style' || a.name === 'srcset') n.removeAttribute(a.name);

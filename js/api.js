@@ -29,5 +29,6 @@ const Api = {
   // Biblioteca EPUB no Google Drive. O Apps Script recebe base64 para evitar multipart/CORS.
   listarEpubs() { return this.chamar('epub_listar'); },
   enviarEpub(nome, mimeType, base64) { return this.chamar('epub_enviar', { nome, mimeType, base64 }); },
+  atualizarEpub(fileId, base64) { return this.chamar('epub_atualizar', { fileId, base64 }); },
   baixarEpub(fileId) { return this.chamar('epub_baixar', { fileId }); }
 };

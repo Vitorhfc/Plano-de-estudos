@@ -45,11 +45,18 @@ const Biblioteca = {
     });
   },
 
-  async atualizar(id, mudancas) {
-    const meta = await this.obter(id);
-    if (!meta) return;
-    await this.transacao(['livros'], 'readwrite', l => l.put({ ...meta, ...mudancas }));
+  // Lê e grava na mesma transação, para posição e anotações não se sobrescreverem
+  atualizar(id, mudancas) {
+    return this.transacao(['livros'], 'readwrite', l => {
+      const pedido = l.get(id);
+      pedido.onsuccess = () => {
+        const meta = pedido.result;
+        if (meta) l.put({ ...meta, ...(typeof mudancas === 'function' ? mudancas(meta) : mudancas) });
+      };
+    });
   },
+
+  salvarArquivo(id, blob) { return this.transacao(['arquivos'], 'readwrite', a => a.put({ id, blob })); },
 
   remover(id) {
     return this.transacao(['livros', 'arquivos'], 'readwrite', (livros, arquivos) => {
