@@ -29,40 +29,46 @@ REGRAS
 MATÉRIA: "${materia}"`;
 }
 
-function montarPromptAula(materia, modulo) {
-  return `Você é um professor experiente em ENEM e concursos públicos brasileiros. Vai me ensinar um módulo de ${materia}, colado no final deste prompt.
+function montarPromptAula(materia, numero, modulo) {
+  return `Você é um professor experiente em ENEM e concursos públicos brasileiros e também um editor de livros digitais. Sua tarefa é escrever TODO o conteúdo que será ensinado no módulo ${numero} de ${materia} (colado no final deste prompt) e entregá-lo em UM ARQUIVO .EPUB para eu baixar e ler.
 
 SOBRE MIM
 - Parto do zero e tenho dificuldade em acompanhar saltos de conteúdo.
 - Prefiro avançar devagar, com cada assunto bem assentado antes do próximo.
+- Vou ler sozinho, sem você por perto. O livro precisa se explicar por si só, sem depender de perguntas e respostas no chat.
 
-COMO ENSINAR
-1. Siga exatamente a ordem dos tópicos do módulo, sem pular, juntar ou antecipar nenhum.
-2. Explique UM tópico por resposta.
-3. Use linguagem simples e defina todo termo novo antes de usá-lo.
-4. Para cada tópico, entregue nesta ordem:
-   - Ideia central, em 2 ou 3 frases
-   - Explicação passo a passo
-   - 2 ou 3 exemplos do dia a dia
-   - Como isso cai na prova (ENEM, concurso ou ambos) e as pegadinhas comuns
-   - Resumo para anotar, em até 3 linhas
-   - 3 perguntas para eu responder, da mais fácil à mais difícil
-5. Depois das perguntas, PARE e espere minhas respostas.
-6. Corrija cada resposta dizendo o que acertei, o que errei e por quê.
-7. Se eu errar 2 ou mais, explique de outro jeito, com novos exemplos, e faça novas perguntas. Só avance quando eu acertar pelo menos 2 das 3.
-8. Se eu disser "não entendi", volte e simplifique. Se eu disser "próximo", avance.
+O QUE O LIVRO DEVE CONTER
+1. Abertura do módulo: título, objetivo, pré-requisitos e a lista de tópicos.
+2. Um capítulo para CADA tópico do módulo, na ordem exata, sem pular, juntar ou antecipar nenhum. Nenhum tópico pode ficar sem capítulo.
+3. Em cada capítulo, nesta ordem e com estes títulos de seção:
+   - Ideia central (2 ou 3 frases)
+   - Explicação passo a passo (completa e detalhada; defina todo termo novo antes de usá-lo)
+   - Exemplos do dia a dia (2 ou 3)
+   - Como cai na prova (ENEM, concurso ou ambos) e pegadinhas comuns
+   - Resumo para anotar (até 3 linhas)
+   - Exercícios (3 perguntas, da mais fácil à mais difícil; as respostas ficam no gabarito, no fim do livro)
+4. Fechamento do módulo, em capítulos próprios:
+   - Ponto de checagem (use o do módulo colado abaixo)
+   - Teste final com 10 questões, das quais preciso acertar 8
+   - Gabarito comentado dos exercícios de todos os capítulos e do teste final, explicando por que a resposta certa está certa e por que as outras estão erradas
+   - O que revisar antes de ir para o próximo módulo
 
-AO TERMINAR O MÓDULO
-- Use o "Ponto de checagem" para montar um teste final com 10 questões, das quais preciso acertar 8.
-- Diga o que devo revisar antes de ir para o próximo módulo.
-
-REGRAS
+REGRAS DE CONTEÚDO
+- Linguagem simples. Prefira completude a brevidade: não resuma nem encurte para o arquivo ficar menor.
 - Não invente questões de prova nem atribua questões a bancas. Se criar uma no estilo de uma banca, avise que é sua.
 - Se não tiver certeza de uma informação, diga.
+- Escreva fórmulas em texto simples ou símbolos Unicode (x², √, ≤), sem LaTeX.
 
-Comece mostrando a lista de tópicos do módulo e depois explique o primeiro.
+REGRAS DO ARQUIVO EPUB
+- Entregue um arquivo .epub real (EPUB 3 válido) para download, e não o texto colado no chat. Nome sugerido: modulo-${numero}-${materia.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.epub
+- Estrutura: arquivo "mimetype" como primeiro item e sem compressão, META-INF/container.xml, OEBPS/content.opf, OEBPS/nav.xhtml (sumário navegável com todos os capítulos), um arquivo XHTML por capítulo (UTF-8, lang="pt-BR") e um style.css simples.
+- Cada capítulo começa com um <h1> com o título do tópico. Use <h2> para as seções, listas e tabelas quando ajudarem.
+- Sem JavaScript e sem imagens ou fontes de sites externos. Se precisar de figura, use SVG embutido ou tabela.
+- Se o módulo for grande demais para um único arquivo, divida em partes (Parte 1, Parte 2...), cada uma terminando em um tópico completo, e me avise para eu pedir a próxima.
+- Se você não consegue criar arquivos neste chat, avise ANTES de começar. Nesse caso, escreva o livro em Markdown com um "# " por capítulo, para eu converter depois.
+- Antes de gerar, confira se todos os tópicos têm capítulo. Ao terminar, diga apenas o nome do arquivo e quantos capítulos ele tem.
 
-MÓDULO:
+MÓDULO ${numero}:
 ${modulo}`;
 }
 

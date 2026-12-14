@@ -52,7 +52,8 @@ async function executar(acao) {
 $('formMateria').onsubmit = e => {
   e.preventDefault();
   const dados = Object.fromEntries(new FormData(e.target));
-  CAMPOS.concluidos.forEach(c => dados[c] = e.target.elements[c].checked);
+  // Só os módulos exibidos têm caixa de seleção; os demais ficam como estão na planilha
+  CAMPOS.concluidos.forEach(c => { if (e.target.elements[c]) dados[c] = e.target.elements[c].checked; });
   const nome = dados[CAMPOS.materia] = dados[CAMPOS.materia].trim();
   // O script não valida nome duplicado ao renomear, então validamos aqui
   const duplicada = materias.some(m => m !== atual && String(m[CAMPOS.materia]).trim().toLowerCase() === nome.toLowerCase());

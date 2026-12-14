@@ -65,4 +65,15 @@ button:disabled {
   padding: 0 var(--esp-3);
   font-size: 0.9rem;
 }
+
+.grande {
+  min-height: 3.75rem;
+  padding: var(--esp-3) var(--esp-5);
+  border-radius: var(--raio-g);
+  font-size: 1.1rem;
+}
+
+.grande:disabled {
+  cursor: not-allowed;
+}
 /* #endregion */

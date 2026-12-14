@@ -21,6 +21,13 @@
   <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
   <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
   <symbol id="i-cadeado" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-varinha" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></symbol>
+  <symbol id="i-epub" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="i-esquerda" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-direita" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24"><path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13"/></symbol>
+  <symbol id="i-lixeira" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+  <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/></symbol>
 </svg>
 
 <header class="topo">
@@ -35,6 +42,7 @@
     <div class="topo__acoes">
       <button id="btnConfig" class="btn-icone" aria-label="Configurar API" title="Configurar API"><svg class="icone" aria-hidden="true"><use href="#i-ajustes"/></svg></button>
       <button id="btnRecarregar" class="btn-icone" aria-label="Recarregar" title="Recarregar"><svg class="icone" aria-hidden="true"><use href="#i-recarregar"/></svg></button>
+      <button id="btnLeitor"><svg class="icone" aria-hidden="true"><use href="#i-epub"/></svg>Ler EPUB</button>
       <button id="btnImportar"><svg class="icone" aria-hidden="true"><use href="#i-mapa"/></svg>Gerar e importar mapa</button>
       <button id="btnNova" class="primario"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Nova matéria</button>
     </div>
@@ -130,6 +138,70 @@
   </form>
 </dialog>
 
+<section id="leitor" class="leitor" aria-label="Leitor de EPUB" hidden>
+  <div id="leitorBiblioteca" class="leitor__tela">
+    <header class="leitor__barra">
+      <button type="button" id="btnLeitorFechar" class="pequeno"><svg class="icone" aria-hidden="true"><use href="#i-esquerda"/></svg>Voltar ao plano</button>
+      <h2 class="leitor__titulo">Leitor de EPUB</h2>
+      <div class="leitor__acoes-biblioteca">
+        <button type="button" id="btnSincronizarDrive" class="pequeno" title="Atualizar lista do Google Drive"><svg class="icone" aria-hidden="true"><use href="#i-recarregar"/></svg><span class="leitor__rotulo">Sincronizar</span></button>
+        <button type="button" id="btnEnviarDrive" class="primario pequeno"><svg class="icone" aria-hidden="true"><use href="#i-enviar"/></svg>Enviar EPUB</button>
+        <button type="button" id="btnEscolherEpub" class="pequeno">Abrir local</button>
+      </div>
+      <input type="file" id="arquivoEpub" accept=".epub,application/epub+zip" hidden>
+      <input type="file" id="arquivoEpubDrive" accept=".epub,application/epub+zip" hidden>
+    </header>
+    <div class="leitor__rolagem">
+      <div class="leitor__biblioteca container">
+        <p id="statusDrive" class="nota" role="status">A biblioteca do Google Drive será sincronizada quando você atualizar a lista.</p>
+        <div id="zonaSoltar" class="soltar">
+          <svg class="icone" aria-hidden="true"><use href="#i-epub"/></svg>
+          <p><strong>Arraste um arquivo .epub aqui</strong> ou use "Abrir arquivo .epub". Os livros ficam salvos neste navegador, com o ponto onde você parou.</p>
+        </div>
+        <p id="msgLeitor" class="mensagem" role="status"></p>
+        <p id="vazioLivros" class="leitor__vazio">Nenhum livro ainda. Gere a aula com o botão "Gerar conteúdo da aula" em uma matéria e abra aqui o .epub que a IA entregar.</p>
+        <ul id="listaLivros" class="livros"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="leitorLeitura" class="leitor__tela" hidden>
+    <header class="leitor__barra">
+      <button type="button" id="btnBiblioteca" class="pequeno" aria-label="Voltar à biblioteca" title="Biblioteca"><svg class="icone" aria-hidden="true"><use href="#i-esquerda"/></svg><span class="leitor__rotulo">Biblioteca</span></button>
+      <button type="button" id="btnSumario" class="pequeno" aria-label="Sumário" title="Sumário"><svg class="icone" aria-hidden="true"><use href="#i-lista"/></svg><span class="leitor__rotulo">Sumário</span></button>
+      <div class="leitor__ident">
+        <span id="tituloLivro" class="leitor__livro"></span>
+        <strong id="tituloCapitulo" class="leitor__capitulo"></strong>
+      </div>
+      <div class="leitor__ajustes">
+        <button type="button" id="btnFonteMenos" class="pequeno" aria-label="Diminuir letra" title="Diminuir letra">A−</button>
+        <button type="button" id="btnFonteMais" class="pequeno" aria-label="Aumentar letra" title="Aumentar letra">A+</button>
+        <select id="selTema" aria-label="Tema de leitura">
+          <option value="auto">Automático</option>
+          <option value="claro">Claro</option>
+          <option value="escuro">Escuro</option>
+          <option value="sepia">Sépia</option>
+        </select>
+      </div>
+    </header>
+    <p id="avisoLeitura" class="aviso" role="status"></p>
+    <div class="leitor__palco">
+      <nav id="sumario" class="sumario" aria-label="Sumário do livro" hidden>
+        <ol id="listaSumario"></ol>
+      </nav>
+      <iframe id="quadro" class="leitor__quadro" title="Conteúdo do capítulo" sandbox="allow-same-origin"></iframe>
+    </div>
+    <footer class="leitor__rodape">
+      <button type="button" id="btnAnterior"><svg class="icone" aria-hidden="true"><use href="#i-esquerda"/></svg><span class="leitor__rotulo">Anterior</span></button>
+      <div class="leitor__andamento">
+        <progress id="progressoLeitura" class="progresso" max="1" value="0"></progress>
+        <span id="textoProgresso"></span>
+      </div>
+      <button type="button" id="btnProximo"><span class="leitor__rotulo">Próximo</span><svg class="icone" aria-hidden="true"><use href="#i-direita"/></svg></button>
+    </footer>
+  </div>
+</section>
+
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/ui.js"></script>
@@ -137,5 +209,9 @@
 <script src="js/prompt.js"></script>
 <script src="js/parser.js"></script>
 <script src="js/importar.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/epub.js"></script>
+<script src="js/biblioteca.js"></script>
+<script src="js/leitor.js"></script>
 </body>
 </html>

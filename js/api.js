@@ -24,5 +24,10 @@ const Api = {
   listar() { return this.chamar('listar'); },
   criar(dados) { return this.chamar('criar', { dados }); },
   atualizar(materia, dados) { return this.chamar('atualizar', { materia, dados }); },
-  remover(materia) { return this.chamar('remover', { materia }); }
+  remover(materia) { return this.chamar('remover', { materia }); },
+
+  // Biblioteca EPUB no Google Drive. O Apps Script recebe base64 para evitar multipart/CORS.
+  listarEpubs() { return this.chamar('epub_listar'); },
+  enviarEpub(nome, mimeType, base64) { return this.chamar('epub_enviar', { nome, mimeType, base64 }); },
+  baixarEpub(fileId) { return this.chamar('epub_baixar', { fileId }); }
 };

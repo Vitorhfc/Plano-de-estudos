@@ -16,6 +16,23 @@ function campo(nome, controle) {
   return el('label', { className: 'campo' }, el('span', { className: 'rotulo', textContent: nome }), controle);
 }
 
+function icone(nome) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const uso = document.createElementNS(ns, 'use');
+  svg.setAttribute('class', 'icone');
+  svg.setAttribute('aria-hidden', 'true');
+  uso.setAttribute('href', '#i-' + nome);
+  svg.append(uso);
+  return svg;
+}
+
+// Título do módulo: tira "MÓDULO N —" da primeira linha do texto
+function tituloModulo(texto) {
+  const linha = String(texto ?? '').trim().split(/\r?\n/)[0] || '';
+  return linha.replace(/^\W*M[ÓO]DULO\s+\d+\s*[—–:\-]?\s*/i, '').trim();
+}
+
 const UI = {
   montarFiltros() {
     opcoes($('fProva'), ENUMS['Prova'], 'Todas as provas');
@@ -71,43 +88,71 @@ const UI = {
     return botao;
   },
 
-  // Campo do módulo com botão que copia o prompt de aula
+  // Campo "Tópico atual": só lista os módulos que existem no formulário
   seletorAtual(valor) {
     const s = el('select');
-    opcoes(s, CAMPOS.modulos.map((_, i) => String(i + 1)), 'Nenhum');
+    opcoes(s, [valor].filter(Boolean), 'Nenhum'); // o resto é preenchido conforme os módulos
     s.value = valor;
     return campo(CAMPOS.atual, s);
   },
 
-  modulo(rotulo, i, concluido) {
-    const area = rotulo.lastChild;
-    const botao = el('button', { type: 'button', className: 'pequeno', textContent: 'Copiar prompt de aula' });
-    const atualizar = () => {
-      botao.hidden = !area.value.trim();
-      botao.textContent = 'Copiar prompt de aula';
-    };
-    botao.onclick = async () => {
-      const materia = $('formMateria').elements[CAMPOS.materia].value.trim();
-      const ok = await copiarTexto(montarPromptAula(materia, area.value.trim()));
-      botao.textContent = ok ? 'Prompt copiado' : 'Não foi possível copiar';
-    };
+  modulo(i, texto, concluido, aoEstudar) {
+    const area = el('textarea', { value: texto });
+    const rotulo = campo(CAMPOS.modulos[i], area);
+    const form = () => $('formMateria').elements;
+    const seletor = () => form()[CAMPOS.atual];
     const check = el('input', { type: 'checkbox', name: CAMPOS.concluidos[i], checked: concluido });
-    const seletor = () => $('formMateria').elements[CAMPOS.atual];
     // Ao concluir o tópico atual, avança para o próximo pendente
     check.onchange = () => {
       if (!check.checked || seletor().value !== String(i + 1)) return;
-      const form = $('formMateria').elements;
       const proximo = CAMPOS.modulos.findIndex((m, j) =>
-        j > i && form[m].value.trim() && !form[CAMPOS.concluidos[j]].checked);
+        j > i && form()[m]?.value.trim() && !form()[CAMPOS.concluidos[j]].checked);
       if (proximo >= 0) seletor().value = String(proximo + 1);
     };
     const estudar = el('button', { type: 'button', className: 'pequeno', textContent: 'Estudar agora',
-      onclick: () => { seletor().value = String(i + 1); seletor().scrollIntoView({ block: 'center' }); } });
-    area.oninput = atualizar;
-    atualizar();
-    return el('div', { className: 'modulo' }, rotulo,
-      el('div', { className: 'modulo__acoes' },
-        el('label', { className: 'check' }, check, 'Concluído'), estudar, botao));
+      onclick: () => { seletor().value = String(i + 1); aoEstudar(); } });
+    const no = el('div', { className: 'modulo' }, rotulo,
+      el('div', { className: 'modulo__acoes' }, el('label', { className: 'check' }, check, 'Concluído'), estudar));
+    no.dataset.indice = i;
+    return no;
+  },
+
+  // Botão grande que copia o prompt para a IA gerar o módulo inteiro em um .epub
+  gerarAula(alvo) {
+    const form = () => $('formMateria').elements;
+    const titulo = el('span', { className: 'gerar__titulo' });
+    const sub = el('span', { className: 'gerar__sub' });
+    const botao = el('button', { type: 'button', className: 'primario grande gerar__botao' },
+      icone('varinha'), el('span', { className: 'gerar__rotulos' }, titulo, sub));
+    const msg = el('p', { className: 'mensagem' });
+    msg.setAttribute('role', 'status');
+    const manual = el('textarea', { readOnly: true, hidden: true, rows: 6 });
+    manual.setAttribute('aria-label', 'Prompt para copiar');
+
+    const atualizar = () => {
+      const i = alvo();
+      botao.disabled = i < 0;
+      titulo.textContent = i < 0 ? 'Gerar conteúdo da aula' : 'Gerar conteúdo da aula · módulo ' + (i + 1);
+      sub.textContent = i < 0 ? 'Adicione ou importe um módulo para gerar a aula'
+        : (tituloModulo(form()[CAMPOS.modulos[i]].value) || 'Copia o prompt que pede o módulo inteiro em um arquivo EPUB');
+    };
+
+    botao.onclick = async () => {
+      const i = alvo();
+      if (i < 0) return;
+      const materia = form()[CAMPOS.materia].value.trim() || 'esta matéria';
+      const prompt = montarPromptAula(materia, i + 1, form()[CAMPOS.modulos[i]].value.trim());
+      const ok = await copiarTexto(prompt);
+      manual.hidden = ok;
+      if (!ok) { manual.value = prompt; manual.select(); }
+      msg.dataset.tipo = ok ? 'sucesso' : '';
+      msg.textContent = ok
+        ? 'Prompt copiado. Cole em um chat de IA que crie arquivos, baixe o .epub e abra em "Ler EPUB".'
+        : 'Não foi possível copiar sozinho. Copie o texto abaixo.';
+    };
+
+    const bloco = el('section', { className: 'gerar' }, botao, msg, manual);
+    return { bloco, atualizar };
   },
 
   formulario(item) {
@@ -121,7 +166,68 @@ const UI = {
     });
     const materia = texto(CAMPOS.materia);
     materia.lastChild.required = true;
-    const preenchidos = CAMPOS.modulos.some(m => valor(m));
+
+    const form = () => $('formMateria').elements;
+    const lista = el('div', { className: 'modulos' });
+    const contagem = el('span', { className: 'selo' });
+    const vazio = el('p', { className: 'modulos__vazio',
+      textContent: 'Nenhum módulo ainda. Use "Gerar e importar mapa" ou adicione um módulo manualmente.' });
+    const adicionar = el('button', { type: 'button', className: 'pequeno' });
+    const campoAtual = this.seletorAtual(valor(CAMPOS.atual));
+    const seletor = campoAtual.lastChild;
+
+    // Módulos que aparecem no formulário (só os preenchidos, mais os que a pessoa adicionar)
+    const visiveis = () => [...lista.children].map(n => Number(n.dataset.indice));
+    const preenchido = i => Boolean(form()[CAMPOS.modulos[i]]?.value.trim());
+
+    // Módulo da aula: o tópico atual; se estiver vazio, o primeiro pendente
+    const alvo = () => {
+      const escolhido = Number(seletor.value) - 1;
+      if (escolhido >= 0 && preenchido(escolhido)) return escolhido;
+      const cheios = visiveis().filter(preenchido);
+      return cheios.find(i => !form()[CAMPOS.concluidos[i]].checked) ?? cheios[0] ?? -1;
+    };
+    const gerar = this.gerarAula(alvo);
+
+    const sincronizar = () => {
+      const idx = visiveis();
+      const guardado = seletor.value;
+      const valores = [...new Set([...idx.map(i => String(i + 1)), guardado].filter(Boolean))]
+        .sort((a, b) => a - b);
+      seletor.replaceChildren(new Option('Nenhum', ''), ...valores.map(v => {
+        const t = tituloModulo(form()[CAMPOS.modulos[v - 1]]?.value);
+        return new Option(t ? `Módulo ${v} — ${t}` : 'Módulo ' + v, v);
+      }));
+      seletor.value = guardado;
+      const proximo = CAMPOS.modulos.findIndex((_, i) => !idx.includes(i));
+      vazio.hidden = idx.length > 0;
+      contagem.hidden = !idx.length;
+      contagem.textContent = idx.length;
+      adicionar.hidden = proximo < 0;
+      adicionar.textContent = 'Adicionar módulo ' + (proximo + 1);
+      adicionar.dataset.indice = proximo;
+      gerar.atualizar();
+    };
+
+    const inserir = (i, conteudo, concluido) => {
+      const no = this.modulo(i, conteudo, concluido, () => {
+        sincronizar();
+        gerar.bloco.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+      const depois = [...lista.children].find(n => Number(n.dataset.indice) > i);
+      lista.insertBefore(no, depois ?? null);
+      return no;
+    };
+
+    adicionar.onclick = () => {
+      const no = inserir(Number(adicionar.dataset.indice), '', false);
+      sincronizar();
+      no.querySelector('textarea').focus();
+    };
+
+    CAMPOS.modulos.forEach((m, i) => {
+      if (valor(m).trim()) inserir(i, valor(m), marcado(item?.[CAMPOS.concluidos[i]]));
+    });
 
     $('tituloForm').textContent = item ? 'Editar matéria' : 'Nova matéria';
     $('btnExcluir').hidden = !item;
@@ -129,11 +235,18 @@ const UI = {
     $('campos').replaceChildren(
       materia,
       el('div', { className: 'campos__trio' }, ...selects),
-      this.seletorAtual(valor(CAMPOS.atual)),
-      el('details', { className: 'painel', open: preenchidos },
-        el('summary', { textContent: 'Módulos' }),
-        el('div', { className: 'modulos' }, ...CAMPOS.modulos.map((m, i) => this.modulo(texto(m, 'textarea'), i, marcado(item?.[CAMPOS.concluidos[i]])))))
+      campoAtual,
+      gerar.bloco,
+      el('details', { className: 'painel', open: true },
+        el('summary', {}, el('span', { className: 'painel__titulo' }, 'Módulos', contagem)),
+        vazio, lista,
+        el('div', { className: 'painel__rodape' }, adicionar))
     );
+    // Mudanças nos campos atualizam o botão de gerar aula e a lista de tópicos
+    $('campos').oninput = $('campos').onchange = e => {
+      if (e.target.tagName === 'TEXTAREA') sincronizar(); else gerar.atualizar();
+    };
+    sincronizar();
     $('dlgMateria').showModal();
   }
 };

@@ -9,12 +9,76 @@
   gap: var(--esp-3);
 }
 
+/* #region Gerar aula */
+.gerar {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.gerar__botao {
+  width: 100%;
+  justify-content: flex-start;
+  gap: var(--esp-4);
+  text-align: left;
+  box-shadow: var(--sombra-2);
+}
+
+.gerar__botao .icone {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.gerar__rotulos {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.gerar__titulo {
+  font: 800 1.15rem/1.2 var(--fonte-titulo);
+}
+
+.gerar__sub {
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 400;
+  opacity: 0.85;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gerar textarea {
+  min-height: 8rem;
+  font-size: 0.85rem;
+}
+/* #endregion */
+
 /* #region Módulos */
+.painel__titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.painel__rodape {
+  display: flex;
+  padding: 0 var(--esp-4) var(--esp-4);
+}
+
+.modulos__vazio {
+  padding: 0 var(--esp-4) var(--esp-4);
+  color: var(--tinta-suave);
+}
+
 .modulos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   gap: var(--esp-3);
   padding: 0 var(--esp-4) var(--esp-4);
+}
+
+.modulos:empty {
+  display: none;
 }
 
 .modulo {

@@ -6,6 +6,9 @@
 - `js/api.js`: comunicação com o Apps Script
 - `js/ui.js`: renderização
 - `js/app.js`: estado, filtros e eventos
+- `js/zip.js`, `js/epub.js`: leitura de EPUB sem dependências (ZIP via `DecompressionStream`, OPF, sumário nav/ncx, limpeza do HTML)
+- `js/biblioteca.js`: livros salvos no IndexedDB (`livros`: metadados e posição; `arquivos`: o blob)
+- `js/leitor.js`: tela do leitor (biblioteca, leitura, sumário, tema, tamanho da letra, posição)
 
 ## CSS modular
 `index.html` carrega apenas `css/main.css`, que importa os módulos abaixo nesta ordem.
@@ -33,8 +36,9 @@ Seções
 - `css/sections/resumo.css`: cartões de resumo (`.stat`)
 - `css/sections/filtros.css`: busca e filtros
 - `css/sections/lista.css`: cartões de matéria (`.cartao`)
-- `css/sections/modal-materia.css`: formulário da matéria e cartões de módulo (`.modulo`)
+- `css/sections/modal-materia.css`: formulário da matéria, botão grande de gerar aula (`.gerar`) e cartões de módulo (`.modulo`)
 - `css/sections/modal-importar.css`: passos numerados da importação (`.passos`, `.passo`)
+- `css/sections/leitor.css`: tela cheia do leitor (`.leitor`), temas `data-tema`, biblioteca (`.livro`), sumário e barras
 
 A modal de configuração usa apenas `dialog.css`, `forms.css` e `alert.css`.
 
@@ -70,4 +74,14 @@ Colunas: Matéria (chave), Prova, Prioridade, Status, Tópico atual (número de 
 - `js/parser.js`: separa módulos e monta as colunas
 - `js/importar.js`: modal e gravação
 - Tópico atual = primeiro módulo importado (se vazio); Prova = derivada de "Onde cai"; matéria nova: Prioridade Média e Status Não iniciado.
-- `montarPromptAula` (js/prompt.js): prompt de aula, usado pelo botão de cada módulo em `js/ui.js`.
+- `montarPromptAula(materia, numero, modulo)` (js/prompt.js): prompt que pede a aula do módulo inteira em um arquivo .epub. É usado pelo botão grande `.gerar__botao` (`UI.gerarAula` em `js/ui.js`), não há mais botão por módulo.
+
+## Formulário da matéria
+- Só os módulos preenchidos são renderizados (`UI.formulario`). "Adicionar módulo" cria o menor número livre, na ordem. Módulos não renderizados não são enviados na gravação, então a planilha os mantém como estão.
+- O módulo da aula é o "Tópico atual" se tiver conteúdo; senão, o primeiro módulo pendente com conteúdo. "Tópico atual" só lista os módulos exibidos.
+
+## Leitor de EPUB
+- `Epub.abrir(buffer)` devolve `{ titulo, autor, total, sumario, capitulo(i) }`. `capitulo(i)` retorna HTML sem script, estilo, `on*`, iframes nem recursos externos; imagens viram data URI e links internos recebem `data-epub-caminho` e `data-epub-fragmento`.
+- O capítulo é exibido em `iframe#quadro` com `sandbox="allow-same-origin"` (sem scripts). O CSS do texto é montado em `Leitor.css()` a partir dos tokens do tema atual de `.leitor`; ao criar um token novo usado no texto, inclua-o ali e nos três temas de `leitor.css`.
+- Preferências (tamanho, tema) ficam em `localStorage` (`planoEstudos.leitor`). Posição de leitura fica no IndexedDB.
+- `Leitor.salvarPosicao` lê o estado antes de qualquer `await`; mantenha assim para não gravar a posição de outro livro.
