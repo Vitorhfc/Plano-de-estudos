@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "prompts": [
+    {
+      "id": "mapa-estudos",
+      "name": "Mapa de estudos",
+      "description": "Cria um mapa granular de tópicos para ENEM e concursos, organizado em módulos.",
+      "file": "mapa-estudos.json"
+    },
+    {
+      "id": "geracao-aulas",
+      "name": "Geração de aulas EPUB",
+      "description": "Instrui a IA a produzir o conteúdo de um módulo em formato EPUB 3.",
+      "file": "geracao-aulas.json"
+    }
+  ]
+}

@@ -14,7 +14,7 @@ $('btnImportar').onclick = () => {
 $('btnCopiar').onclick = async () => {
   const materia = form.elements.materia.value.trim();
   if (!materia) return msg('Informe a matéria.', 'erro');
-  const prompt = montarPrompt(materia);
+  const prompt = await montarPrompt(materia);
   try {
     await navigator.clipboard.writeText(prompt);
     msg('Prompt copiado. Cole no chat de IA e traga a resposta para cá.', 'sucesso');

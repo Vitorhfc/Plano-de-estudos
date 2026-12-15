@@ -77,3 +77,13 @@ button:disabled {
   cursor: not-allowed;
 }
 /* #endregion */
+
+.botao-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--altura-controle); padding: 0 var(--esp-4);
+  border: 1px solid var(--linha-forte); border-radius: var(--raio);
+  color: var(--tinta); background: var(--folha); font-weight: 600; text-decoration: none;
+}
+.botao-link:hover { border-color: var(--tinta); background: var(--folha-suave); }
+
+@media (max-width: 40rem) { .topo__acoes .botao-link { flex: 1; } }

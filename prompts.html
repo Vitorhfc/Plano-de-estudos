@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Prompts de IA · Plano de Estudos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/main.css"><link rel="stylesheet" href="css/sections/prompts.css">
+</head>
+<body class="pagina-prompts">
+<header class="topo"><div class="container topo__linha">
+  <div class="marca"><span class="marca__icone">✦</span><div><h1>Prompts de IA</h1><p class="marca__sub">Central de instruções do Plano de Estudos</p></div></div>
+  <div class="topo__acoes"><a class="botao-link" href="index.html">← Voltar ao plano</a></div>
+</div></header>
+<main class="container gerenciador">
+  <section class="prompts-intro"><div><p class="sobretitulo">CONFIGURAÇÕES / INTELIGÊNCIA ARTIFICIAL</p><h2>Gerencie seus prompts</h2><p>Veja o texto integral, edite as instruções e salve suas próprias versões.</p></div><span class="estado-local" id="estadoArmazenamento">Salvo neste navegador</span></section>
+  <div class="gerenciador__layout">
+    <aside class="painel-lista"><div class="painel-lista__topo"><h3>Biblioteca</h3><button id="btnNovo" class="pequeno">＋ Novo</button></div><div id="listaPrompts" class="lista-prompts" aria-label="Prompts disponíveis"></div>
+      <div class="painel-lista__acoes"><button id="btnExportar" class="pequeno">Exportar JSON</button><button id="btnImportar" class="pequeno">Importar JSON</button><input id="arquivoImportar" type="file" accept="application/json,.json" hidden></div>
+    </aside>
+    <section class="editor-prompt" aria-label="Editor de prompt">
+      <div class="editor-prompt__cabecalho"><div><p class="sobretitulo">EDITOR DE TEXTO BRUTO</p><h3 id="tituloEditor">Selecione um prompt</h3><p id="descricaoEditor" class="texto-suave">O conteúdo completo será exibido aqui.</p></div><span id="seloEstado" class="selo">Padrão</span></div>
+      <div id="metadadosPrompt" class="metadados-prompt" hidden><label>Nome<input id="nomePrompt" maxlength="80"></label><label>Identificador<input id="idPrompt" maxlength="50" disabled></label><label class="metadados-prompt__descricao">Descrição<input id="descPrompt" maxlength="180"></label></div>
+      <label class="rotulo-editor" for="textoPrompt">Conteúdo integral do prompt</label>
+      <textarea id="textoPrompt" class="texto-prompt" spellcheck="false" placeholder="Selecione um prompt na biblioteca para visualizar e editar..." disabled></textarea>
+      <div class="editor-info"><span id="contadorPrompt">0 caracteres</span><span>Variáveis: <code>{{materia}}</code>, <code>{{numero}}</code>, <code>{{modulo}}</code></span></div>
+      <p id="mensagem" class="mensagem-prompt" role="status"></p>
+      <div class="editor-acoes"><button id="btnRestaurar" class="perigo pequeno" disabled>Restaurar padrão</button><div><button id="btnDuplicar" class="pequeno" disabled>Duplicar</button><button id="btnSalvar" class="primario" disabled>Salvar alterações</button></div></div>
+    </section>
+  </div>
+  <p class="nota-persistencia"><strong>Como a gravação funciona:</strong> os JSON em <code>prompts/</code> são os padrões do projeto. As edições são gravadas no <code>localStorage</code> deste navegador. Use Exportar JSON para levar suas alterações a outro computador ou hospedagem; Importar JSON aplica o arquivo exportado nesse navegador.</p>
+</main>
+<script src="js/gerenciador-prompts.js"></script>
+</body></html>

@@ -141,7 +141,7 @@ const UI = {
       const i = alvo();
       if (i < 0) return;
       const materia = form()[CAMPOS.materia].value.trim() || 'esta matéria';
-      const prompt = montarPromptAula(materia, i + 1, form()[CAMPOS.modulos[i]].value.trim());
+      const prompt = await montarPromptAula(materia, i + 1, form()[CAMPOS.modulos[i]].value.trim());
       const ok = await copiarTexto(prompt);
       manual.hidden = ok;
       if (!ok) { manual.value = prompt; manual.select(); }
