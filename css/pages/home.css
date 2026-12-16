@@ -1,0 +1,117 @@
+/* Homepage. Só cores vêm dos tokens; espaços e raios seguem a escala 4/8/12/16/24/40. */
+.home {
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: 24px 16px 40px;
+  text-align: left;
+}
+
+.home__cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block-end: 24px;
+}
+
+.home__titulo {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.home__fonte {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  color: color-mix(in srgb, var(--tinta) 70%, transparent);
+}
+
+.continuar {
+  padding: 24px;
+  background: var(--superficie);
+  border: 1px solid color-mix(in srgb, var(--tinta) 14%, transparent);
+  border-radius: 12px;
+  /* Única animação de entrada da página. */
+  animation: home-entrar 0.35s ease-out both;
+}
+
+.continuar__rotulo {
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.continuar__materia {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.continuar__modulo {
+  margin: 4px 0 16px;
+}
+
+/* Trilha: um segmento por módulo, preenchido como marca-texto. */
+.continuar__trilha {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.continuar__seg {
+  flex: 1 1 0;
+  max-width: 48px;
+  height: 12px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tinta) 12%, transparent);
+}
+
+.continuar__seg--feito {
+  background: var(--grifo);
+}
+
+.continuar__seg--atual {
+  outline: 2px solid var(--caneta);
+  outline-offset: 1px;
+}
+
+.continuar__progresso {
+  margin: 0 0 16px;
+  font-size: 0.875rem;
+}
+
+.continuar__vazio-acao {
+  margin-block-start: 12px;
+}
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: 24px;
+}
+
+@media (max-width: 47.99rem) {
+  /* Espaço para a barra de navegação inferior. */
+  .home {
+    padding-block-end: 96px;
+  }
+}
+
+@keyframes home-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .continuar {
+    animation: none;
+  }
+}

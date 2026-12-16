@@ -2,6 +2,7 @@
 .toasts {
   position: fixed;
   inset: auto var(--espaco-3) calc(var(--nav-altura) + env(safe-area-inset-bottom) + var(--espaco-3)) var(--espaco-3);
+  width: auto;
   display: flex;
   flex-direction: column;
   gap: var(--espaco-2);

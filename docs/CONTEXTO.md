@@ -134,15 +134,15 @@ Total: 68 arquivos, em 23 lotes.
 
 | Arquivo | Responsabilidade | Depende de | Expõe |
 |---|---|---|---|
-| `css/base/tokens.css` | Cores, fontes, espaços, temas claro/sépia/escuro | - | `--fundo --superficie --tinta --tinta-suave --borda --realce --caneta --sobre-caneta --grifo --grifo-suave --sobre-grifo --ok --alerta --fonte-titulo --fonte-texto --fonte-codigo --tamanho-pequeno/base/medio/grande/titulo --espaco-1..6 --raio-controle --raio-painel --sombra-painel --nav-largura --nav-altura --leitura-largura --z-nav --z-modal --z-toast --duracao --curva` |
-| `css/base/base.css` | Reset, tipografia, foco, movimento reduzido | tokens | estilos globais, `.oculto-visual` |
+| `css/base/tokens.css` | Cores, fontes, espaços, temas claro/sépia/escuro | - | variáveis CSS |
+| `css/base/base.css` | Reset, tipografia, foco, movimento reduzido | tokens | estilos globais |
 | `css/global.css` | Só @import de base, layout e componentes | todos de css/base, layout, components | - |
-| `css/layout/navegacao.css` | Trilho lateral (desktop) e barra inferior (mobile) | tokens | `.nav .nav__lista .nav__item .nav__rotulo` (item ativo: `aria-current="page"`) |
-| `css/components/botoes.css` | Botões e ações | tokens | `.btn` + `--primario --sutil --perigo --grande --icone`; estados `disabled`, `aria-busy="true"` |
-| `css/components/formularios.css` | Campos, selects, área de upload | tokens | `.campo .campos .campo__rotulo .campo__ajuda .campo__erro .campo--erro .solte-aqui .solte-aqui--ativo` |
-| `css/components/modal.css` | Diálogo comum e tela cheia | tokens | `.modal .modal--cheio .modal__cabeca .modal__corpo .modal__rodape .modal__colunas` |
-| `css/components/listas.css` | Linhas de matéria, módulo, material e trilha de progresso | tokens | `.lista .linha .linha__titulo .linha__meta .linha__acoes .linha--atual .linha--concluida .selo .selo--ok .selo--alerta .trilha .trilha__segmento .trilha__segmento--feito .trilha__segmento--atual .trilha__texto .trilha--entrada` |
-| `css/components/avisos.css` | Toast, estado vazio, carregando, erro | tokens | `.toasts .toast .toast--ok .toast--erro .vazio .vazio__titulo .vazio__texto .carregando .carregando__roda .erro .erro__titulo` |
+| `css/layout/navegacao.css` | Trilho lateral (desktop) e barra inferior (mobile) | tokens | .nav |
+| `css/components/botoes.css` | Botões e ações | tokens | .btn |
+| `css/components/formularios.css` | Campos, selects, área de upload | tokens | .campo .solte-aqui |
+| `css/components/modal.css` | Diálogo comum e tela cheia | tokens | .modal |
+| `css/components/listas.css` | Linhas de matéria, módulo, material e trilha de progresso | tokens | .linha .trilha |
+| `css/components/avisos.css` | Toast, estado vazio, carregando, erro | tokens | .toast .vazio |
 | `js/core/constantes.js` | Listas fixas e chaves de armazenamento | - | PRIORIDADES, DIFICULDADES, TIPOS_PROVA, STATUS, FORMATOS, CHAVES |
 | `js/core/util.js` | ID, data, slug sem acento, escape de HTML | - | novoId, agora, slug, escapar |
 | `js/core/eventos.js` | Avisa a tela quando os dados mudam | - | ouvir, emitir |
@@ -154,13 +154,13 @@ Total: 68 arquivos, em 23 lotes.
 | `js/data/drive.js` | Pasta, leitura e upload no Drive | drive-auth | garantirPasta, lerJSON, salvarJSON, listarMateriais, enviarArquivo, baixarArquivo |
 | `js/data/planilha.js` | Adaptador do Apps Script (só mapa) | local, modelo | lerDaPlanilha, salvarNaPlanilha, testarConexao |
 | `js/data/sync.js` | Mescla por atualizadoEm e fila offline | modelo | mesclar, enfileirar, processarFila |
-| `js/data/repositorio.js` | ÚNICA porta de dados das telas | todos de js/data, eventos | carregar, salvarMateria, removerMateria, salvarModulo, salvarAnotacao, listarMateriais, definirFonte |
+| `js/data/repositorio.js` | ÚNICA porta de dados das telas | todos de js/data, eventos | carregar, salvarMateria, removerMateria, salvarModulo, salvarMaterial, removerMaterial, obterArquivo, listarMateriais, listarAnotacoes, salvarAnotacao, importarBackup, sincronizar, fonteAtual, definirFonte; reexporta exportarJSON, entrarGoogle, sairGoogle, testarConexao |
 | `js/ui/navegacao.js` | Monta o menu em todas as telas | util | montarNavegacao |
 | `js/ui/modal.js` | Abrir, fechar, confirmar | util | abrirModal, confirmar |
 | `js/ui/avisos.js` | Toast, vazio, carregando | util | avisar, estadoVazio, carregando |
-| `js/ui/tema.js` | Tema e tamanho de fonte | local | aplicarTema, alternarTema, ajustarFonte |
-| `js/ui/config-fonte.js` | Modal de fonte de dados e primeiro acesso | modal, repositorio | abrirConfigFonte, exigirFonte |
-| `index.html` | Homepage | global.css, home.css, pages/home.js | - |
+| `js/ui/tema.js` | Tema e tamanho de fonte | local | aplicarTema(), alternarTema(), ajustarFonte(delta) |
+| `js/ui/config-fonte.js` | Modal de fonte de dados e primeiro acesso | modal, avisos, local, repositorio | abrirConfigFonte({primeiroAcesso}), exigirFonte() |
+| `index.html` | Homepage | global.css, home.css, pages/home.js | ids: `home-fonte`, `home-config`, `home-continuar`; classes: `home`, `home__cabeca`, `home__titulo`, `home__fonte`, `continuar`, `continuar__rotulo`, `continuar__area`, `atalhos` |
 | `css/pages/home.css` | Estilo da homepage | tokens | - |
 | `js/pages/home.js` | Retomar estudo atual e atalhos | repositorio, navegacao, config-fonte | - |
 | `mapa.html` | Estrutura do Mapa de Estudo | global.css, mapa.css, pages/mapa.js | - |
@@ -294,17 +294,17 @@ docs/
 Fora do repositório: planilha Google, projeto no Google Cloud (Client ID), Web App do Apps Script e backups `.json`.
 
 ## 12. Registro vivo (atualizar a cada edição)
-**Versões das bibliotecas:** fontes via Google Fonts (`@import` em `tokens.css`): Atkinson Hyperlegible 400/700 e Bricolage Grotesque 500-800.
+**Versões das bibliotecas:** (preencher ao usar)
 
 **Mudanças:** uma linha por lote: `lote | arquivos | o que mudou nos contratos`.
-- 3 | `modal.css`, `listas.css`, `avisos.css` | Modal é `<dialog class="modal">` (`showModal()`). `.toasts` deve ser criado por `avisos.js` com `popover="manual"` e `showPopover()`, para aparecer acima de um modal aberto. Trilha: um `.trilha__segmento` por módulo, `--feito`/`--atual`; na home, `.trilha--entrada` e `style="--i:N"` em cada segmento feito. Linha: `.linha` (use `<a>`/`<button>` se clicável) com `.linha__titulo`, `.linha__meta`, `.linha__acoes`.
-- 2 | `navegacao.css`, `botoes.css`, `formularios.css` | Marcação esperada de `navegacao.js`: `<nav class="nav"><ul class="nav__lista"><li><a class="nav__item"><svg><span class="nav__rotulo">`. `body:has(.nav)` ganha padding para o menu. Campos: `<div class="campo"><label class="campo__rotulo">`. Upload: `<label class="solte-aqui"><input type="file">`.
-- 1 | `tokens.css`, `base.css`, `global.css` | Tokens fixados (seção 10). Temas por `data-tema` (`claro`, `escuro`, `sepia`) no `<html>`; sem o atributo vale o tema do sistema. Usa `light-dark()`. `.oculto-visual` criada.
+- 4 a 8 | core, data e ui (navegacao, modal, avisos) | já entregues; tabela da seção 10 corrigida com os exports reais de `repositorio.js`.
+- 9 | `js/ui/tema.js`, `js/ui/config-fonte.js`, `index.html` | Contrato de tema: `<html data-tema="claro|sepia|escuro">` (auto = sem atributo, CSS segue `prefers-color-scheme`) e `<html style="font-size:N%">` (80 a 200). `aplicarTema()` roda uma vez por tela; `alternarTema()` cicla auto, claro, sepia, escuro; `ajustarFonte(delta)` soma pontos. `abrirConfigFonte` resolve com a fonte escolhida ou `null`; `exigirFonte()` resolve com a fonte e, se o usuário fechar sem escolher, grava `local`. `config-fonte.js` também importa `data/local.js` (lerConfig, salvarConfig). `index.html` define o DOM que `pages/home.js` (Lote 10) deve preencher: `#home-continuar` recebe o cartão "Continuar", `#home-fonte` (hidden) recebe o selo "usando X nesta tela", `#home-config` abre `abrirConfigFonte()`. O menu é montado por `montarNavegacao("inicio")`. `index.html` carrega as fontes do Google por `<link>`.
 
 **Pendências e dúvidas:**
-- `js/ui/tema.js` (lote 9) deve gravar `document.documentElement.dataset.tema`; "auto" remove o atributo.
-- Breakpoint padrão do mobile: 48rem (não cabe em variável CSS; repetir nos `@media`).
-- `--ok` sobre branco tem contraste aproximado de 4,3:1 (cálculo manual): usar em ícones, barras e texto em negrito, não em texto pequeno.
+- Os CSS dos lotes 1 a 3 não foram vistos. Conferir se `tokens.css`/`base.css` usam `html[data-tema]` e se `formularios.css` estiliza `label.campo` com `input` radio/checkbox, `fieldset` e `small` (usados em `config-fonte.js`). Se não, ajustar o CSS.
+- Se `tokens.css` também importar as fontes, o `<link>` do `index.html` fica duplicado; remover de um dos dois.
+- `importarBackup` (mescla) falha se o banco local estiver corrompido; falta um caminho "substituir" na interface.
+- Nada deste lote foi testado no navegador; só `node --check` nos dois `.js`.
 
 Se este arquivo passar de 800 linhas, mover as seções 5 a 9 para `CONTRATOS.md` e deixar aqui o link.
 
@@ -327,34 +327,34 @@ Marcar `[x]` só com o arquivo completo. `[~]` = parcial, com o motivo em Pendê
 - [x] `css/components/avisos.css`
 
 **Lote 4**
-- [ ] `js/core/constantes.js`
-- [ ] `js/core/util.js`
-- [ ] `js/core/eventos.js`
+- [x] `js/core/constantes.js`
+- [x] `js/core/util.js`
+- [x] `js/core/eventos.js`
 
 **Lote 5**
-- [ ] `js/data/modelo.js`
-- [ ] `js/data/local.js`
-- [ ] `js/data/idb.js`
+- [x] `js/data/modelo.js`
+- [x] `js/data/local.js`
+- [x] `js/data/idb.js`
 
 **Lote 6**
-- [ ] `js/data/arquivo-json.js`
-- [ ] `js/data/drive-auth.js`
-- [ ] `js/data/drive.js`
+- [x] `js/data/arquivo-json.js`
+- [x] `js/data/drive-auth.js`
+- [x] `js/data/drive.js`
 
 **Lote 7**
-- [ ] `js/data/planilha.js`
-- [ ] `js/data/sync.js`
-- [ ] `js/data/repositorio.js`
+- [x] `js/data/planilha.js`
+- [x] `js/data/sync.js`
+- [x] `js/data/repositorio.js`
 
 **Lote 8**
-- [ ] `js/ui/navegacao.js`
-- [ ] `js/ui/modal.js`
-- [ ] `js/ui/avisos.js`
+- [x] `js/ui/navegacao.js`
+- [x] `js/ui/modal.js`
+- [x] `js/ui/avisos.js`
 
 **Lote 9**
-- [ ] `js/ui/tema.js`
-- [ ] `js/ui/config-fonte.js`
-- [ ] `index.html`
+- [x] `js/ui/tema.js`
+- [x] `js/ui/config-fonte.js`
+- [x] `index.html`
 
 **Lote 10**
 - [ ] `css/pages/home.css`
