@@ -1,0 +1,92 @@
+@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap");
+
+/* #region Cores (claro e escuro automáticos) */
+:root {
+  color-scheme: light dark;
+
+  --fundo: light-dark(#F3F5F7, #0F1420);
+  --superficie: light-dark(#FFFFFF, #182033);
+  --tinta: light-dark(#17213A, #E8ECF5);
+  --tinta-suave: light-dark(#4A5573, #A3AEC8);
+  --borda: light-dark(#D6DBE4, #2B3550);
+  --realce: light-dark(#E8ECF4, #202A42);
+
+  --caneta: light-dark(#2747D9, #8FA6FF);
+  --sobre-caneta: light-dark(#FFFFFF, #0F1420);
+  --grifo: #FFE24A;
+  --grifo-suave: color-mix(in srgb, var(--grifo) 40%, transparent);
+  --sobre-grifo: #17213A;
+  --ok: light-dark(#1E8A5F, #4FC08D);
+  --alerta: light-dark(#C7364A, #FF7A8A);
+}
+/* #endregion */
+
+/* #region Temas escolhidos pelo usuário */
+:root[data-tema="claro"] {
+  color-scheme: light;
+}
+
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+}
+
+:root[data-tema="sepia"] {
+  color-scheme: light;
+
+  --fundo: #F4ECD8;
+  --superficie: #FBF5E6;
+  --tinta: #433422;
+  --tinta-suave: #6B5A44;
+  --borda: #DDD0B3;
+  --realce: #EBE0C6;
+  --caneta: #2A45B8;
+  --ok: #1E7A55;
+  --alerta: #B3304A;
+}
+/* #endregion */
+
+/* #region Tipografia */
+:root {
+  --fonte-titulo: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --fonte-texto: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --fonte-codigo: ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --tamanho-pequeno: 0.875rem;
+  --tamanho-base: 1rem;
+  --tamanho-medio: 1.125rem;
+  --tamanho-grande: 1.5rem;
+  --tamanho-titulo: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+}
+/* #endregion */
+
+/* #region Espaços, raios e sombras */
+:root {
+  --espaco-1: 0.25rem;
+  --espaco-2: 0.5rem;
+  --espaco-3: 0.75rem;
+  --espaco-4: 1rem;
+  --espaco-5: 1.5rem;
+  --espaco-6: 2.5rem;
+
+  --raio-controle: 6px;
+  --raio-painel: 12px;
+
+  --sombra-painel: 0 1px 2px light-dark(rgb(23 33 58 / 8%), rgb(0 0 0 / 40%)),
+    0 8px 24px light-dark(rgb(23 33 58 / 8%), rgb(0 0 0 / 30%));
+}
+/* #endregion */
+
+/* #region Layout e movimento */
+:root {
+  --nav-largura: 5rem;
+  --nav-altura: 4rem;
+  --leitura-largura: 70ch;
+
+  --z-nav: 10;
+  --z-modal: 20;
+  --z-toast: 30;
+
+  --duracao: 160ms;
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+}
+/* #endregion */

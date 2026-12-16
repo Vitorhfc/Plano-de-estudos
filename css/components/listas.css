@@ -1,0 +1,137 @@
+/* #region Lista e linha */
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-painel);
+  overflow: hidden;
+}
+
+.lista > li + li {
+  border-top: 1px solid var(--borda);
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--espaco-2) var(--espaco-4);
+  width: 100%;
+  padding: var(--espaco-3) var(--espaco-4);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-left: 4px solid transparent;
+}
+
+a.linha,
+button.linha {
+  cursor: pointer;
+  transition: background var(--duracao) var(--curva);
+}
+
+a.linha:hover,
+button.linha:hover {
+  background: var(--realce);
+}
+
+.linha__titulo {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.linha__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
+  color: var(--tinta-suave);
+  font-size: var(--tamanho-pequeno);
+}
+
+.linha__acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-1);
+}
+
+.linha--atual {
+  border-left-color: var(--caneta);
+  background: var(--realce);
+}
+
+.linha--concluida .linha__titulo {
+  color: var(--tinta-suave);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+/* #endregion */
+
+/* #region Selos */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--espaco-2);
+  color: var(--tinta);
+  font-size: var(--tamanho-pequeno);
+  font-weight: 700;
+  background: var(--realce);
+  border-radius: var(--raio-controle);
+}
+
+.selo--ok {
+  color: var(--ok);
+}
+
+.selo--alerta {
+  color: var(--alerta);
+}
+/* #endregion */
+
+/* #region Trilha de progresso */
+.trilha {
+  display: flex;
+  gap: 3px;
+  height: 0.625rem;
+}
+
+.trilha__segmento {
+  flex: 1;
+  min-width: 0.5rem;
+  background: var(--realce);
+  border: 1px solid var(--borda);
+  border-radius: 3px;
+  transition: background var(--duracao) var(--curva), border-color var(--duracao) var(--curva);
+}
+
+.trilha__segmento--feito {
+  background: var(--grifo);
+  border-color: color-mix(in srgb, var(--grifo) 60%, var(--tinta));
+}
+
+.trilha__segmento--atual {
+  border-color: var(--caneta);
+}
+
+.trilha__texto {
+  color: var(--tinta-suave);
+  font-size: var(--tamanho-pequeno);
+  font-variant-numeric: tabular-nums;
+}
+
+.trilha--entrada .trilha__segmento--feito {
+  transform-origin: left;
+  animation: trilha-grifar 400ms var(--curva) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@keyframes trilha-grifar {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* #endregion */

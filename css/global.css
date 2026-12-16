@@ -1,0 +1,10 @@
+@import url("base/tokens.css");
+@import url("base/base.css");
+
+@import url("layout/navegacao.css");
+
+@import url("components/botoes.css");
+@import url("components/formularios.css");
+@import url("components/modal.css");
+@import url("components/listas.css");
+@import url("components/avisos.css");
