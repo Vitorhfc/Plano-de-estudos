@@ -6,20 +6,20 @@ Mapeamento estrutural das folhas de estilo (CSS) do projeto.
 
 Cada arquivo apresenta:
 
-- Importações externas (@import).
-- Variáveis CSS (--*) declaradas e seus valores.
+- Importações externas (`@import`).
+- Variáveis CSS (`--*`) declaradas e seus valores.
 - Seletores, Media Queries e Keyframes identificados.
 - Resumo automático da responsabilidade visual de cada bloco.
 
 ## Informações da auditoria
 
-- Pasta analisada: `C:\Users\39609\Downloads\ArquivosProjeto\css`
-- Arquivos encontrados: 10
+- Pasta analisada: `C:\Users\39609\Downloads\ArquivosProjeto`
+- Arquivos encontrados: 14
 - Escopo: arquivos .css e suas subpastas.
 
 ---
 
-## Arquivo: `base\base.css`
+## Arquivo: `css\base\base.css`
 
 **Resumo do conteúdo:** 26 blocos de estilo | 0 variáveis | 0 importações.
 
@@ -56,7 +56,7 @@ Cada arquivo apresenta:
 
 ---
 
-## Arquivo: `base\tokens.css`
+## Arquivo: `css\base\tokens.css`
 
 **Resumo do conteúdo:** 7 blocos de estilo | 47 variáveis | 1 importações.
 
@@ -130,7 +130,7 @@ Cada arquivo apresenta:
 
 ---
 
-## Arquivo: `components\avisos.css`
+## Arquivo: `css\components\avisos.css`
 
 **Resumo do conteúdo:** 14 blocos de estilo | 0 variáveis | 0 importações.
 
@@ -155,7 +155,7 @@ Cada arquivo apresenta:
 
 ---
 
-## Arquivo: `components\botoes.css`
+## Arquivo: `css\components\botoes.css`
 
 **Resumo do conteúdo:** 15 blocos de estilo | 2 variáveis | 0 importações.
 
@@ -188,7 +188,7 @@ Cada arquivo apresenta:
 
 ---
 
-## Arquivo: `components\formularios.css`
+## Arquivo: `css\components\formularios.css`
 
 **Resumo do conteúdo:** 16 blocos de estilo | 0 variáveis | 0 importações.
 
@@ -215,7 +215,7 @@ Cada arquivo apresenta:
 
 ---
 
-## Arquivo: `components\listas.css`
+## Arquivo: `css\components\listas.css`
 
 **Resumo do conteúdo:** 20 blocos de estilo | 0 variáveis | 0 importações.
 
@@ -246,7 +246,7 @@ Cada arquivo apresenta:
 
 ---
 
-## Arquivo: `components\modal.css`
+## Arquivo: `css\components\modal.css`
 
 **Resumo do conteúdo:** 11 blocos de estilo | 0 variáveis | 0 importações.
 
@@ -268,7 +268,7 @@ Cada arquivo apresenta:
 
 ---
 
-## Arquivo: `global.css`
+## Arquivo: `css\global.css`
 
 **Resumo do conteúdo:** 0 blocos de estilo | 0 variáveis | 8 importações.
 
@@ -287,7 +287,7 @@ Nenhuma regra ou seletor CSS identificado neste arquivo.
 
 ---
 
-## Arquivo: `layout\navegacao.css`
+## Arquivo: `css\layout\navegacao.css`
 
 **Resumo do conteúdo:** 10 blocos de estilo | 0 variáveis | 0 importações.
 
@@ -308,7 +308,35 @@ Nenhuma regra ou seletor CSS identificado neste arquivo.
 
 ---
 
-## Arquivo: `pages\home.css`
+## Arquivo: `css\mapa.css`
+
+**Resumo do conteúdo:** 17 blocos de estilo | 0 variáveis | 0 importações.
+
+### Seletores e Regras
+
+| Seletor / Regra | Tipo | O que estiliza | Propriedades principais |
+|---|---|---|---|
+| `.mapa` (linha 1) | Seletor | Espaçamento e dimensões. | max-width, margin-inline, padding |
+| `.mapa__cabeca, .mapa__filtros, .mapa__acoes` (linha 5) | Seletor | Layout Flexbox; Espaçamento e dimensões. | display, flex-wrap, align-items, gap |
+| `.mapa__cabeca` (linha 14) | Seletor | Estilização visual geral. | margin-block-end |
+| `.mapa__titulo` (linha 16) | Seletor | Espaçamento e dimensões. | flex, min-width, margin |
+| `.mapa__formato[hidden]` (linha 22) | Seletor | Estilização visual geral. | display |
+| `.mapa__fonte` (linha 24) | Seletor | Cores e fundo; Tipografia; Espaçamento e dimensões. | flex-basis, margin, color, font-size |
+| `.mapa__filtros` (linha 31) | Seletor | Estilização visual geral. | margin-block-end |
+| `.mapa__lista` (linha 33) | Seletor | Layout Flexbox; Espaçamento e dimensões. | display, flex-direction, gap |
+| `.mapa__materia` (linha 39) | Seletor | Cores e fundo; Espaçamento e dimensões; Bordas e sombras. | padding, background, border, border-radius |
+| `.mapa__resumo` (linha 46) | Seletor | Estilização visual geral. | cursor, overflow-wrap |
+| `.mapa__nome` (linha 51) | Seletor | Tipografia. | display, font-size |
+| `.mapa__progresso` (linha 56) | Seletor | Layout Flexbox; Espaçamento e dimensões. | display, flex-direction, gap, margin-block-start |
+| `.mapa__acoes` (linha 63) | Seletor | Estilização visual geral. | margin-block |
+| `.mapa__materia .linha` (linha 65) | Seletor | Estilização visual geral. | grid-template-columns, border-left |
+| `.mapa__materia .linha--atual` (linha 70) | Seletor | Cores e fundo. | border-left-color |
+| `.mapa__materia .linha__acoes` (linha 72) | Seletor | Estilização visual geral. | flex-wrap |
+| `.mapa__topicos` (linha 74) | Seletor | Cores e fundo; Tipografia; Espaçamento e dimensões. | margin, padding-inline-start, color, font-size, overflow-wrap |
+
+---
+
+## Arquivo: `css\pages\home.css`
 
 **Resumo do conteúdo:** 18 blocos de estilo | 0 variáveis | 0 importações.
 
@@ -337,10 +365,89 @@ Nenhuma regra ou seletor CSS identificado neste arquivo.
 
 ---
 
+## Arquivo: `css\pages\ler.css`
+
+**Resumo do conteúdo:** 19 blocos de estilo | 0 variáveis | 0 importações.
+
+### Seletores e Regras
+
+| Seletor / Regra | Tipo | O que estiliza | Propriedades principais |
+|---|---|---|---|
+| `.ler` (linha 1) | Seletor | Espaçamento e dimensões. | max-width, margin-inline, padding |
+| `.ler__cabeca, .leitor__cabeca, .leitor__paginas` (linha 5) | Seletor | Layout Flexbox; Espaçamento e dimensões. | display, flex-wrap, align-items, gap, margin-block-end |
+| `.ler__titulo` (linha 15) | Seletor | Espaçamento e dimensões. | flex, margin |
+| `.ler__lista` (linha 17) | Seletor | Estilização visual geral. | margin-block-start |
+| `.ler__lista .linha` (linha 19) | Seletor | Estilização visual geral. | grid-template-columns |
+| `.ler__lista .linha__acoes` (linha 20) | Seletor | Estilização visual geral. | flex-wrap |
+| `.leitor__titulo` (linha 21) | Seletor | Tipografia; Espaçamento e dimensões. | flex, order, margin, font-size, overflow-wrap |
+| `.leitor__paginas` (linha 29) | Seletor | Estilização visual geral. | justify-content |
+| `.leitor__paginas input` (linha 31) | Seletor | Espaçamento e dimensões. | width, min-height |
+| `.leitor__aviso` (linha 32) | Seletor | Cores e fundo; Tipografia. | color, text-align |
+| `.leitor__folha` (linha 33) | Seletor | Estilização visual geral. | overflow |
+| `.leitor__folha canvas` (linha 34) | Seletor | Cores e fundo; Espaçamento e dimensões. | display, max-width, margin-inline, background |
+| `.leitor__sumario` (linha 35) | Seletor | Estilização visual geral. | margin-block-end |
+| `.leitor__sumario ul` (linha 36) | Seletor | Espaçamento e dimensões. | padding, list-style |
+| `.leitor__texto` (linha 37) | Seletor | Espaçamento e dimensões. | max-width, margin-inline, overflow-wrap |
+| `.leitor__texto pre` (linha 43) | Seletor | Estilização visual geral. | overflow-x |
+| `.leitor__texto table` (linha 45) | Seletor | Estilização visual geral. | display, overflow-x |
+| `.leitor__texto :is(th, td)` (linha 46) | Seletor | Espaçamento e dimensões; Bordas e sombras. | padding, border |
+| `.leitor__texto blockquote` (linha 47) | Seletor | Estilização visual geral. | margin-inline, padding-inline-start, border-left |
+
+---
+
+## Arquivo: `css\pages\mapa.css`
+
+**Resumo do conteúdo:** 16 blocos de estilo | 0 variáveis | 0 importações.
+
+### Seletores e Regras
+
+| Seletor / Regra | Tipo | O que estiliza | Propriedades principais |
+|---|---|---|---|
+| `.mapa` (linha 1) | Seletor | Espaçamento e dimensões. | max-width, margin-inline, padding |
+| `.mapa__cabeca, .mapa__filtros, .mapa__acoes` (linha 5) | Seletor | Layout Flexbox; Espaçamento e dimensões. | display, flex-wrap, align-items, gap |
+| `.mapa__cabeca` (linha 14) | Seletor | Estilização visual geral. | margin-block-end |
+| `.mapa__titulo` (linha 16) | Seletor | Espaçamento e dimensões. | flex, min-width, margin |
+| `.mapa__fonte` (linha 22) | Seletor | Cores e fundo; Tipografia; Espaçamento e dimensões. | flex-basis, margin, color, font-size |
+| `.mapa__filtros` (linha 29) | Seletor | Estilização visual geral. | margin-block-end |
+| `.mapa__lista` (linha 31) | Seletor | Layout Flexbox; Espaçamento e dimensões. | display, flex-direction, gap |
+| `.mapa__materia` (linha 37) | Seletor | Cores e fundo; Espaçamento e dimensões; Bordas e sombras. | padding, background, border, border-radius |
+| `.mapa__resumo` (linha 44) | Seletor | Estilização visual geral. | cursor, overflow-wrap |
+| `.mapa__nome` (linha 49) | Seletor | Tipografia. | display, font-size |
+| `.mapa__progresso` (linha 54) | Seletor | Layout Flexbox; Espaçamento e dimensões. | display, flex-direction, gap, margin-block-start |
+| `.mapa__acoes` (linha 61) | Seletor | Estilização visual geral. | margin-block |
+| `.mapa__materia .linha` (linha 63) | Seletor | Estilização visual geral. | grid-template-columns, border-left |
+| `.mapa__materia .linha--atual` (linha 68) | Seletor | Cores e fundo. | border-left-color |
+| `.mapa__materia .linha__acoes` (linha 70) | Seletor | Estilização visual geral. | flex-wrap |
+| `.mapa__topicos` (linha 72) | Seletor | Cores e fundo; Tipografia; Espaçamento e dimensões. | margin, padding-inline-start, color, font-size, overflow-wrap |
+
+---
+
+## Arquivo: `css\pages\prompts.css`
+
+**Resumo do conteúdo:** 11 blocos de estilo | 0 variáveis | 0 importações.
+
+### Seletores e Regras
+
+| Seletor / Regra | Tipo | O que estiliza | Propriedades principais |
+|---|---|---|---|
+| `.prompts` (linha 1) | Seletor | Espaçamento e dimensões. | max-width, margin-inline, padding |
+| `.prompts__cabeca, .prompts__acoes` (linha 5) | Seletor | Layout Flexbox; Espaçamento e dimensões. | display, flex-wrap, align-items, gap |
+| `.prompts__titulo` (linha 13) | Seletor | Espaçamento e dimensões. | flex, margin |
+| `.prompts__painel` (linha 15) | Seletor | Layout Flexbox; Cores e fundo; Espaçamento e dimensões; Bordas e sombras. | display, flex-direction, align-items, gap, margin-block-start, padding, background, border (+1) |
+| `.prompts__painel > .btn` (linha 27) | Seletor | Estilização visual geral. | align-self |
+| `.prompts__painel textarea` (linha 29) | Seletor | Tipografia. | font-family |
+| `.prompts .campo[hidden]` (linha 30) | Seletor | Estilização visual geral. | display |
+| `.prompts__variaveis` (linha 31) | Seletor | Estilização visual geral. | overflow-wrap |
+| `.prompts__variaveis dd` (linha 33) | Seletor | Cores e fundo; Espaçamento e dimensões. | margin, color |
+| `.prompts__problemas` (linha 34) | Seletor | Cores e fundo; Espaçamento e dimensões. | margin, padding-inline-start, color |
+| `.prompts__problemas:empty` (linha 40) | Seletor | Estilização visual geral. | display |
+
+---
+
 ## Resumo da análise
 
-- Arquivos CSS analisados: **10**
-- Seletores e regras mapeados: **137**
+- Arquivos CSS analisados: **14**
+- Seletores e regras mapeados: **200**
 - Variáveis CSS identificadas: **49**
 
 ## Observações

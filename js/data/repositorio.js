@@ -13,6 +13,7 @@ import { importarJSON } from './arquivo-json.js';
 export { exportarJSON } from './arquivo-json.js';
 export { entrar as entrarGoogle, sair as sairGoogle } from './drive-auth.js';
 export { testarConexao } from './planilha.js';
+export { listarArquivos } from './idb.js';
 export { lerConfig, salvarConfig, lerPrompts, salvarPrompts } from './local.js';
 
 const FONTES = ['local', 'drive', 'planilha'];
