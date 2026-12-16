@@ -7,16 +7,44 @@ function avisar(texto = '', tipo = '') {
   aviso.dataset.tipo = tipo;
 }
 
+/* #region Filtros */
+const CAMPOS_FILTRO = { 'Prova': 'fProva', 'Prioridade': 'fPrioridade', 'Status': 'fStatus' };
+let ordemFiltros = []; // campos filtrados, na ordem em que foram selecionados
+
+function atualizarOrdem(campo) {
+  const ativo = Boolean($(CAMPOS_FILTRO[campo]).value);
+  const posicao = ordemFiltros.indexOf(campo);
+  if (!ativo && posicao >= 0) ordemFiltros.splice(posicao, 1);
+  if (ativo && posicao < 0) ordemFiltros.push(campo);
+}
+
+function comparador() {
+  const criterios = ordemFiltros.map(campo => [campo, $(CAMPOS_FILTRO[campo]).value]);
+  return (a, b) => {
+    for (const [campo, valor] of criterios) {
+      const diferenca = Number(a[campo] !== valor) - Number(b[campo] !== valor);
+      if (diferenca) return diferenca;
+    }
+    return 0;
+  };
+}
+
+function mostrarOrdem() {
+  const texto = ordemFiltros.map((campo, i) => `${i + 1}º ${campo}: ${$(CAMPOS_FILTRO[campo]).value}`).join(' · ');
+  $('ordemFiltros').textContent = texto && 'Ordenando por ' + texto;
+  $('ordemFiltros').hidden = !texto;
+}
+
 function filtrar() {
   const termo = $('busca').value.trim().toLowerCase();
-  const filtros = { 'Prova': $('fProva').value, 'Prioridade': $('fPrioridade').value, 'Status': $('fStatus').value };
-  const visiveis = materias.filter(m =>
-    Object.entries(filtros).every(([k, v]) => !v || m[k] === v) &&
-    [CAMPOS.materia, ...CAMPOS.modulos].some(c => String(m[c] ?? '').toLowerCase().includes(termo)));
+  const visiveis = materias
+    .filter(m => [CAMPOS.materia, ...CAMPOS.modulos].some(c => String(m[c] ?? '').toLowerCase().includes(termo)))
+    .sort(comparador());
   UI.lista(visiveis, abrir);
-  const vazio = materias.length ? 'Nenhuma matéria com esses filtros.' : 'Nenhuma matéria ainda. Clique em "Nova matéria".';
+  const vazio = materias.length ? 'Nenhuma matéria encontrada.' : 'Nenhuma matéria ainda. Clique em "Nova matéria".';
   avisar(visiveis.length ? '' : vazio);
 }
+/* #endregion */
 
 function abrir(item) {
   atual = item;
@@ -86,7 +114,12 @@ document.querySelectorAll('[data-fechar]').forEach(b => b.onclick = () => b.clos
 $('btnNova').onclick = () => abrir(null);
 $('btnConfig').onclick = configurar;
 $('btnRecarregar').onclick = carregar;
-['busca', 'fProva', 'fPrioridade', 'fStatus'].forEach(id => $(id).oninput = filtrar);
+$('busca').oninput = filtrar;
+Object.entries(CAMPOS_FILTRO).forEach(([campo, id]) => $(id).oninput = () => {
+  atualizarOrdem(campo);
+  mostrarOrdem();
+  filtrar();
+});
 
 UI.montarFiltros();
 if (Api.config().url) carregar(); else configurar();

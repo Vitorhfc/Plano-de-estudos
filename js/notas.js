@@ -3,6 +3,11 @@ const Notas = {
   itens: [], selecao: null, editando: null, fila: Promise.resolve(), timers: new Map(),
 
   iniciar() {
+    if ($('btnMarcar')) this.ligarTela(); // esses botões só existem em Leitor.html
+    addEventListener('online', () => this.retomar());
+  },
+
+  ligarTela() {
     $('btnMarcar').onclick = () => this.marcar();
     $('btnNotas').onclick = () => { $('sumario').hidden = true; $('painelNotas').hidden = !$('painelNotas').hidden; };
     for (const b of $('barraGrifo').querySelectorAll('button')) {
@@ -15,7 +20,6 @@ const Notas = {
     $('btnCancelarNota').onclick = () => $('dlgNota').close();
     $('btnBaixarEpub').onclick = () => this.baixar().catch(e => this.status(e.message));
     $('btnSalvarDrive').onclick = () => this.enviar().catch(e => this.status('Falha no envio: ' + e.message));
-    addEventListener('online', () => this.retomar());
   },
 
   status(t) { $('statusNotas').textContent = t; },
@@ -143,7 +147,7 @@ const Notas = {
     return this.fila = this.fila.then(async () => {
       const meta = await Biblioteca.obter(id);
       if (!meta?.driveId) return;
-      const atual = () => Leitor.id === id && Leitor.livro;
+      const atual = () => typeof Leitor !== 'undefined' && Leitor.id === id && Leitor.livro; // em Livros.html não há leitor aberto
       if (atual()) this.status('Sincronizando com o Drive...');
       try {
         const r = await Api.baixarEpub(meta.driveId);

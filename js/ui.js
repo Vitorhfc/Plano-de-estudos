@@ -147,7 +147,7 @@ const UI = {
       if (!ok) { manual.value = prompt; manual.select(); }
       msg.dataset.tipo = ok ? 'sucesso' : '';
       msg.textContent = ok
-        ? 'Prompt copiado. Cole em um chat de IA que crie arquivos, baixe o .epub e abra em "Ler EPUB".'
+        ? 'Prompt copiado. Cole em um chat de IA que crie arquivos, baixe o .epub e abra em "Livros".'
         : 'Não foi possível copiar sozinho. Copie o texto abaixo.';
     };
 
@@ -171,7 +171,7 @@ const UI = {
     const lista = el('div', { className: 'modulos' });
     const contagem = el('span', { className: 'selo' });
     const vazio = el('p', { className: 'modulos__vazio',
-      textContent: 'Nenhum módulo ainda. Use "Gerar e importar mapa" ou adicione um módulo manualmente.' });
+      textContent: 'Nenhum módulo ainda. Use "Gerar e importar" ou adicione um módulo manualmente.' });
     const adicionar = el('button', { type: 'button', className: 'pequeno' });
     const campoAtual = this.seletorAtual(valor(CAMPOS.atual));
     const seletor = campoAtual.lastChild;

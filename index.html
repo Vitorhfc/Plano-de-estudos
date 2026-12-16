@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Plano de Estudos</title>
+<script>try{if(localStorage.getItem('planoEstudos.menu')==='fechado')document.documentElement.classList.add('menu-recolhido')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -29,23 +30,41 @@
   <symbol id="i-lixeira" viewBox="0 0 24 24"><path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
   <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/></symbol>
   <symbol id="i-marcador" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+  <symbol id="i-livros" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
 </svg>
 
+<div class="app">
+<aside id="menu" class="menu" aria-label="Menu lateral">
+  <div class="menu__topo">
+    <span class="menu__titulo">Menu</span>
+    <button type="button" id="btnMenuFechar" class="btn-icone menu__fechar" aria-label="Fechar menu" title="Fechar menu"><svg class="icone" aria-hidden="true"><use href="#i-fechar"/></svg></button>
+  </div>
+  <nav class="menu__nav">
+    <a class="menu__item" href="index.html" aria-current="page"><svg class="icone" aria-hidden="true"><use href="#i-livro"/></svg>Plano de estudos</a>
+    <a class="menu__item" href="Livros.html"><svg class="icone" aria-hidden="true"><use href="#i-livros"/></svg>Livros</a>
+    <a class="menu__item" href="Leitor.html"><svg class="icone" aria-hidden="true"><use href="#i-epub"/></svg>Tela de leitura</a>
+    <a class="menu__item" href="prompts.html"><svg class="icone" aria-hidden="true"><use href="#i-varinha"/></svg>Tela de prompts</a>
+    <button type="button" id="btnImportar" class="menu__item"><svg class="icone" aria-hidden="true"><use href="#i-mapa"/></svg>Gerar e importar</button>
+    <button type="button" id="btnConfig" class="menu__item"><svg class="icone" aria-hidden="true"><use href="#i-ajustes"/></svg>Configuração</button>
+    <button type="button" id="btnRecarregar" class="menu__item menu__item--fim"><svg class="icone" aria-hidden="true"><use href="#i-recarregar"/></svg>Recarregar</button>
+  </nav>
+</aside>
+<div id="menuFundo" class="menu__fundo" hidden></div>
+
+<div class="app__conteudo">
 <header class="topo">
   <div class="container topo__linha">
-    <div class="marca">
-      <span class="marca__icone"><svg class="icone" aria-hidden="true"><use href="#i-livro"/></svg></span>
-      <div>
-        <h1>Plano de Estudos</h1>
-        <p class="marca__sub">ENEM e concursos, um módulo por vez.</p>
+    <div class="topo__identidade">
+      <button id="btnMenu" class="btn-icone topo__menu" aria-label="Abrir menu" aria-controls="menu" aria-expanded="false" title="Menu"><svg class="icone" aria-hidden="true"><use href="#i-lista"/></svg></button>
+      <div class="marca">
+        <span class="marca__icone"><svg class="icone" aria-hidden="true"><use href="#i-livro"/></svg></span>
+        <div>
+          <h1>Plano de Estudos</h1>
+          <p class="marca__sub">ENEM e concursos, um módulo por vez.</p>
+        </div>
       </div>
     </div>
     <div class="topo__acoes">
-      <button id="btnConfig" class="btn-icone" aria-label="Configurar API" title="Configurar API"><svg class="icone" aria-hidden="true"><use href="#i-ajustes"/></svg></button>
-      <button id="btnRecarregar" class="btn-icone" aria-label="Recarregar" title="Recarregar"><svg class="icone" aria-hidden="true"><use href="#i-recarregar"/></svg></button>
-      <a class="botao-link" href="prompts.html">Prompts de IA</a>
-      <button id="btnLeitor"><svg class="icone" aria-hidden="true"><use href="#i-epub"/></svg>Ler EPUB</button>
-      <button id="btnImportar"><svg class="icone" aria-hidden="true"><use href="#i-mapa"/></svg>Gerar e importar mapa</button>
       <button id="btnNova" class="primario"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Nova matéria</button>
     </div>
   </div>
@@ -61,10 +80,13 @@
     <select id="fProva" aria-label="Prova"></select>
     <select id="fPrioridade" aria-label="Prioridade"></select>
     <select id="fStatus" aria-label="Status"></select>
+    <p id="ordemFiltros" class="filtros__ordem" role="status" hidden></p>
   </section>
   <p id="aviso" class="aviso" role="status"></p>
   <ul id="lista" class="lista"></ul>
 </main>
+</div>
+</div>
 
 <dialog id="dlgMateria" class="dialogo">
   <form id="formMateria" class="dialogo__form">
@@ -140,105 +162,6 @@
   </form>
 </dialog>
 
-<section id="leitor" class="leitor" aria-label="Leitor de EPUB" hidden>
-  <div id="leitorBiblioteca" class="leitor__tela">
-    <header class="leitor__barra">
-      <button type="button" id="btnLeitorFechar" class="pequeno"><svg class="icone" aria-hidden="true"><use href="#i-esquerda"/></svg>Voltar ao plano</button>
-      <h2 class="leitor__titulo">Leitor de EPUB</h2>
-      <div class="leitor__acoes-biblioteca">
-        <button type="button" id="btnSincronizarDrive" class="pequeno" title="Atualizar lista do Google Drive"><svg class="icone" aria-hidden="true"><use href="#i-recarregar"/></svg><span class="leitor__rotulo">Sincronizar</span></button>
-        <button type="button" id="btnEnviarDrive" class="primario pequeno"><svg class="icone" aria-hidden="true"><use href="#i-enviar"/></svg>Enviar EPUB</button>
-        <button type="button" id="btnEscolherEpub" class="pequeno">Abrir local</button>
-      </div>
-      <input type="file" id="arquivoEpub" accept=".epub,application/epub+zip" hidden>
-      <input type="file" id="arquivoEpubDrive" accept=".epub,application/epub+zip" hidden>
-    </header>
-    <div class="leitor__rolagem">
-      <div class="leitor__biblioteca container">
-        <p id="statusDrive" class="nota" role="status">A biblioteca do Google Drive será sincronizada quando você atualizar a lista.</p>
-        <div id="zonaSoltar" class="soltar">
-          <svg class="icone" aria-hidden="true"><use href="#i-epub"/></svg>
-          <p><strong>Arraste um arquivo .epub aqui</strong> ou use "Abrir arquivo .epub". Os livros ficam salvos neste navegador, com o ponto onde você parou.</p>
-        </div>
-        <p id="msgLeitor" class="mensagem" role="status"></p>
-        <p id="vazioLivros" class="leitor__vazio">Nenhum livro ainda. Gere a aula com o botão "Gerar conteúdo da aula" em uma matéria e abra aqui o .epub que a IA entregar.</p>
-        <ul id="listaLivros" class="livros"></ul>
-      </div>
-    </div>
-  </div>
-
-  <div id="leitorLeitura" class="leitor__tela" hidden>
-    <header class="leitor__barra">
-      <button type="button" id="btnBiblioteca" class="pequeno" aria-label="Voltar à biblioteca" title="Biblioteca"><svg class="icone" aria-hidden="true"><use href="#i-esquerda"/></svg><span class="leitor__rotulo">Biblioteca</span></button>
-      <button type="button" id="btnSumario" class="pequeno" aria-label="Sumário" title="Sumário"><svg class="icone" aria-hidden="true"><use href="#i-lista"/></svg><span class="leitor__rotulo">Sumário</span></button>
-      <div class="leitor__ident">
-        <span id="tituloLivro" class="leitor__livro"></span>
-        <strong id="tituloCapitulo" class="leitor__capitulo"></strong>
-      </div>
-      <div class="leitor__ajustes">
-        <button type="button" id="btnMarcar" class="pequeno" aria-label="Marcar página" title="Marcar página"><svg class="icone" aria-hidden="true"><use href="#i-marcador"/></svg></button>
-        <button type="button" id="btnNotas" class="pequeno" title="Marcadores, grifos e notas">Notas</button>
-        <button type="button" id="btnFonteMenos" class="pequeno" aria-label="Diminuir letra" title="Diminuir letra">A−</button>
-        <button type="button" id="btnFonteMais" class="pequeno" aria-label="Aumentar letra" title="Aumentar letra">A+</button>
-        <select id="selTema" aria-label="Tema de leitura">
-          <option value="auto">Automático</option>
-          <option value="claro">Claro</option>
-          <option value="escuro">Escuro</option>
-          <option value="sepia">Sépia</option>
-        </select>
-      </div>
-    </header>
-    <p id="avisoLeitura" class="aviso" role="status"></p>
-    <div class="leitor__palco">
-      <nav id="sumario" class="sumario" aria-label="Sumário do livro" hidden>
-        <ol id="listaSumario"></ol>
-      </nav>
-      <iframe id="quadro" class="leitor__quadro" title="Conteúdo do capítulo" sandbox="allow-same-origin"></iframe>
-      <nav id="painelNotas" class="sumario sumario--notas" aria-label="Anotações" hidden>
-        <div class="anotacoes__acoes">
-          <button type="button" id="btnNovaNota" class="pequeno">Nova nota</button>
-          <button type="button" id="btnBaixarEpub" class="pequeno">Baixar EPUB</button>
-          <button type="button" id="btnSalvarDrive" class="pequeno">Salvar no Drive</button>
-        </div>
-        <p id="statusNotas" class="nota" role="status"></p>
-        <ol id="listaNotas"></ol>
-      </nav>
-    </div>
-    <div id="barraGrifo" class="barra-grifo" aria-label="Grifar seleção" hidden>
-      <button type="button" class="pequeno" data-cor="amarelo" style="background:#ffe45c" aria-label="Grifar em amarelo">A</button>
-      <button type="button" class="pequeno" data-cor="verde" style="background:#a8e6a1" aria-label="Grifar em verde">A</button>
-      <button type="button" class="pequeno" data-cor="azul" style="background:#a9d4ff" aria-label="Grifar em azul">A</button>
-      <button type="button" class="pequeno" data-cor="rosa" style="background:#ffc1d9" aria-label="Grifar em rosa">A</button>
-      <button type="button" class="pequeno">Grifar com nota</button>
-    </div>
-    <footer class="leitor__rodape">
-      <button type="button" id="btnAnterior"><svg class="icone" aria-hidden="true"><use href="#i-esquerda"/></svg><span class="leitor__rotulo">Anterior</span></button>
-      <div class="leitor__andamento">
-        <progress id="progressoLeitura" class="progresso" max="1" value="0"></progress>
-        <span id="textoProgresso"></span>
-      </div>
-      <button type="button" id="btnProximo"><span class="leitor__rotulo">Próximo</span><svg class="icone" aria-hidden="true"><use href="#i-direita"/></svg></button>
-    </footer>
-  </div>
-  <dialog id="dlgNota" class="dialogo dialogo--estreito">
-    <div class="dialogo__form">
-      <header class="dialogo__topo"><h2>Nota</h2></header>
-      <div class="dialogo__corpo">
-        <p id="trechoNota" class="nota"></p>
-        <div class="campos">
-          <label class="campo"><span class="rotulo">Sua nota</span><textarea id="textoNota" rows="5"></textarea></label>
-          <label class="campo"><span class="rotulo">Cor</span><select id="corNota"><option>amarelo</option><option>verde</option><option>azul</option><option>rosa</option></select></label>
-        </div>
-      </div>
-      <footer class="dialogo__rodape">
-        <button type="button" id="btnExcluirNota" class="perigo">Excluir</button>
-        <button type="button" id="btnCancelarNota">Cancelar</button>
-        <button type="button" id="btnSalvarNota" class="primario">Salvar</button>
-      </footer>
-    </div>
-  </dialog>
-</section>
-
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/ui.js"></script>
@@ -246,11 +169,6 @@
 <script src="js/prompt.js"></script>
 <script src="js/parser.js"></script>
 <script src="js/importar.js"></script>
-<script src="js/zip.js"></script>
-<script src="js/epub.js"></script>
-<script src="js/biblioteca.js"></script>
-<script src="js/anotacoes.js"></script>
-<script src="js/leitor.js"></script>
-<script src="js/notas.js"></script>
+<script src="js/menu.js"></script>
 </body>
 </html>

@@ -1,16 +1,26 @@
-/* Tela cheia do leitor de EPUB. As cores do texto do livro saem dos tokens daqui (ver Leitor.css() em js/leitor.js). */
+/* Leitor de EPUB (Leitor.html): ocupa a área ao lado do menu lateral.
+   As cores do texto do livro saem dos tokens daqui (ver Leitor.css() em js/leitor.js). */
 .leitor {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
   display: flex;
   flex-direction: column;
+  height: 100dvh;
   background: var(--papel);
   color: var(--tinta);
 }
 
-body:has(.leitor:not([hidden])) {
+.pagina-leitor {
   overflow: hidden;
+}
+
+.leitor__vazio-tela {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-5);
+  color: var(--tinta-suave);
+  text-align: center;
 }
 
 /* #region Temas de leitura (sobrepõem o tema do sistema) */
@@ -75,13 +85,6 @@ body:has(.leitor:not([hidden])) {
 }
 /* #endregion */
 
-.leitor__tela {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
 /* #region Barras */
 .leitor__barra,
 .leitor__rodape {
@@ -101,26 +104,9 @@ body:has(.leitor:not([hidden])) {
   border-top: 1px solid var(--linha);
 }
 
-.leitor__titulo {
-  flex: 1;
+.leitor__barra .topo__menu {
+  width: 2.25rem;
 }
-
-.leitor__acoes-biblioteca {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-2);
-}
-
-.livro__nuvem {
-  align-self: center;
-  padding: var(--esp-2) var(--esp-3);
-  border-radius: var(--raio);
-  background: var(--realce);
-  color: var(--tinta);
-  font-size: .8rem;
-  font-weight: 700;
-}
-
 
 .leitor__ident {
   display: grid;
@@ -217,126 +203,13 @@ body:has(.leitor:not([hidden])) {
   font-weight: 700;
 }
 
-@media (min-width: 56rem) {
+@media (min-width: 72rem) {
   /* Em telas largas o sumário empurra o texto em vez de cobri-lo */
   .sumario {
     position: static;
     flex: none;
     box-shadow: none;
   }
-}
-/* #endregion */
-
-/* #region Biblioteca */
-.leitor__rolagem {
-  flex: 1;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.leitor__biblioteca {
-  display: grid;
-  gap: var(--esp-4);
-  padding-block: var(--esp-5) var(--esp-6);
-}
-
-.soltar {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-4);
-  padding: var(--esp-5);
-  border: 2px dashed var(--linha-forte);
-  border-radius: var(--raio-g);
-  background: var(--folha);
-  color: var(--tinta-suave);
-  transition:
-    border-color var(--transicao),
-    background-color var(--transicao);
-}
-
-.soltar .icone {
-  width: 2rem;
-  height: 2rem;
-}
-
-.soltar[data-ativa] {
-  border-color: var(--primario);
-  background: var(--realce);
-  color: var(--tinta);
-}
-
-.leitor__vazio {
-  color: var(--tinta-suave);
-  text-align: center;
-}
-
-.livros {
-  display: grid;
-  gap: var(--esp-3);
-}
-
-.livro {
-  display: flex;
-  gap: var(--esp-2);
-}
-
-.livro__abrir {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--esp-4);
-  min-width: 0;
-  padding: var(--esp-4);
-  border-radius: var(--raio);
-  box-shadow: var(--sombra-1);
-  font-weight: 400;
-  text-align: left;
-}
-
-.livro__abrir:hover:not(:disabled) {
-  box-shadow: var(--sombra-2);
-}
-
-.livro__icone {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--raio);
-  background: var(--realce);
-}
-
-.livro__texto {
-  display: grid;
-  flex: 1;
-  gap: var(--esp-1);
-  min-width: 0;
-}
-
-.livro__titulo {
-  font: 700 1.1rem/1.3 var(--fonte-titulo);
-  overflow-wrap: anywhere;
-}
-
-.livro__autor {
-  font-size: 0.9rem;
-  color: var(--tinta-suave);
-}
-
-.livro__progresso {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: var(--esp-3);
-  font-size: 0.85rem;
-  color: var(--tinta-suave);
-}
-
-.livro > .btn-icone {
-  align-self: stretch;
-  height: auto;
 }
 /* #endregion */
 
@@ -357,7 +230,7 @@ body:has(.leitor:not([hidden])) {
   }
 
   /* Título do capítulo em uma linha própria; botões e ajustes na de cima */
-  #leitorLeitura .leitor__barra {
+  .leitor__barra {
     flex-wrap: wrap;
   }
 
@@ -369,28 +242,6 @@ body:has(.leitor:not([hidden])) {
 
   .leitor__ajustes {
     margin-left: auto;
-  }
-
-  .soltar {
-    flex-direction: column;
-    text-align: center;
-  }
-
-  #btnLeitorFechar,
-  #btnEscolherEpub,
-  #btnEnviarDrive,
-  #btnSincronizarDrive {
-    font-size: 0.8rem;
-  }
-
-  .leitor__acoes-biblioteca { gap: var(--esp-1); }
-
-  .leitor__titulo {
-    display: none;
-  }
-
-  #btnLeitorFechar {
-    margin-right: auto;
   }
 }
 

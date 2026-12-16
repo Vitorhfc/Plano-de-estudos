@@ -1,659 +1,537 @@
 # Contexto do Projeto — Plano de Estudos
 
-> **Base da análise:** conteúdo do ZIP `Plano-de-estudos.zip`, extraído em 15/12/2026.  
-> **Escopo:** análise estática dos 37 arquivos presentes no ZIP. Nenhum arquivo-fonte foi alterado.  
-> **Estado da documentação:** descreve a implementação encontrada no ZIP; confirme o código novamente antes de qualquer alteração.
+> **Base da análise:** ZIP `prompts.zip` (arquivo anexado `68319965-prompts.zip`), extraído em 15/12/2026. O ZIP **não tem pasta-raiz envolvente**: a raiz real do projeto é o próprio conteúdo extraído (`index.html` fica no topo).
+> **Escopo:** análise estática de todos os 43 arquivos do ZIP (51 entradas, contando 8 diretórios). Nenhum arquivo-fonte foi alterado.
+> **Validações executadas:** (a) `node --check` em todos os 14 arquivos `.js` (apenas sintaxe, todos OK); (b) parse dos 3 JSON de `prompts/` (OK); (c) execução em Node, com texto sintético, de `separarModulos` e `montarDados` (para confirmar o comportamento descrito nas seções 7 e 12); (d) cruzamento automático de IDs/classes entre HTML, JS e CSS. **Nenhum teste de navegador, de integração com o Apps Script ou de validação EPUB foi executado.**
+> **Aviso:** este documento reflete o código no momento da análise. Se o código mudou, confira o fonte antes de confiar neste texto.
+
+---
 
 ## 1. Identificação do projeto
 
-- **Nome identificado:** Plano de Estudos (o título HTML é `Plano de Estudos`; o diretório do projeto é `Plano-de-estudos-main`).
-- **Objetivo observável:** aplicação web de acompanhamento de matérias para ENEM e concursos, com cadastro de matérias e módulos, progresso, importação de mapas de tópicos gerados por IA e leitura de livros EPUB com anotações. A aplicação usa uma API HTTP baseada em Google Apps Script para manipular uma planilha e, opcionalmente, arquivos EPUB no Google Drive.
-- **Tecnologias:** HTML5, CSS3 e JavaScript no navegador, sem framework identificado; `fetch`, `localStorage`, IndexedDB, DOM APIs, File API, Blob, `DecompressionStream`, `DOMParser`, `XMLSerializer` e APIs de arrastar/soltar. Integração externa esperada com Google Apps Script/Google Sheets/Google Drive.
-- **Estado geral:** frontend estático dividido em módulos JS globais carregados por `<script>` na página `index.html`. O backend do Apps Script não está no ZIP: `.gitignore` contém `.gs` e `/apps-script/`. Portanto, o contrato do servidor só pode ser descrito pelo que o cliente envia e espera receber.
-- **Não identificados:** banco SQL, ORM, framework, bundler, gerenciador de pacotes, pipeline de build, suíte de testes ou configuração de deploy.
+- **Nome:** Plano de Estudos (`<title>` de `index.html`; `prompts.html` usa "Prompts de IA · Plano de Estudos").
+- **Objetivo (comprovado pelo código):** aplicação web estática para quem estuda para **ENEM e concursos**. Permite:
+  1. cadastrar matérias com até 18 "módulos" de texto, marcar módulos como concluídos e indicar o "tópico atual";
+  2. gerar (copiando para a área de transferência) um **prompt** que pede a uma IA externa um mapa de tópicos, e **importar** a resposta colada, separando por `MÓDULO N`;
+  3. gerar o prompt que pede a uma IA o conteúdo de um módulo **como arquivo EPUB** (o app só copia o prompt; não chama IA nem gera EPUB);
+  4. **ler EPUBs** no próprio navegador (biblioteca local em IndexedDB, sumário, temas, tamanho de fonte, posição de leitura);
+  5. **grifos, marcadores e notas** em EPUBs, gravados dentro do próprio EPUB (`META-INF/anotacoes.json` + `<mark>` no XHTML) e sincronizados via Google Drive;
+  6. **gerenciar os prompts** (`prompts.html`): ver, editar, duplicar, exportar/importar.
+- **Tecnologias:** HTML5, CSS3 (variáveis CSS, `@import`, `color-mix`, `:has`, `<dialog>`), JavaScript "vanilla" em **scripts clássicos** (sem módulos ES, sem framework, sem bundler, sem `package.json`). APIs de navegador: `fetch`, `localStorage`, IndexedDB, File/Blob, `DecompressionStream('deflate-raw')`, `DOMParser`, `XMLSerializer`, `crypto.randomUUID`, Clipboard API (com fallback `execCommand`), `iframe[srcdoc]`, drag-and-drop. Fontes externas do Google Fonts (Bricolage Grotesque, Source Sans 3).
+- **Backend:** **não está no ZIP.** O cliente fala com um *app da Web do Google Apps Script* (URL + token configurados pelo usuário) que, pelo que o cliente envia, manipula uma planilha Google Sheets e arquivos EPUB no Google Drive. Todo o contrato do servidor é **inferido do cliente** (ver seção 9).
+- **Estado geral:** frontend funcional e coeso, sem testes, sem README técnico, sem build. Não há evidência de funcionalidades "pela metade" no código; há inconsistências menores listadas na seção 12.
 
-### Resumo funcional
-
-1. Cadastro, edição e exclusão de matérias na planilha remota.
-2. Busca textual em nome/conteúdo dos módulos e filtros por prova, prioridade e status.
-3. Geração de prompt para IA produzir um mapa de tópicos; importação do texto retornado, separado por cabeçalhos `MÓDULO N`.
-4. Geração de prompt para IA escrever o conteúdo de um módulo como EPUB (o frontend copia o prompt; não gera a aula nem o EPUB).
-5. Biblioteca local de EPUBs no IndexedDB, leitura por capítulos, sumário, progresso e preferências visuais.
-6. Importação/exportação e sincronização de EPUBs no Google Drive por meio da API configurada.
-7. Grifos, marcadores e notas armazenados no próprio EPUB e nos metadados locais, com tentativa de sincronização remota.
+---
 
 ## 2. Instruções para a próxima IA
 
-1. Leia este `Contexto_do_Projeto.md` antes de explorar ou alterar o código.
-2. Use-o como mapa inicial, nunca como substituto do código-fonte atual.
-3. Não solicite nem releia todos os arquivos automaticamente. Comece pelos arquivos relacionados à tarefa descritos na seção **13. Mapa de tarefas**.
-4. Confira o conteúdo-fonte dos arquivos envolvidos antes de editar; nomes e descrições deste documento não são prova suficiente do comportamento atual.
-5. Rastreie imports (neste projeto, principalmente a ordem dos `<script>`), chamadas, IDs HTML, dados compartilhados e efeitos colaterais.
-6. Peça ao usuário somente arquivos realmente necessários que não estejam disponíveis. Se descobrir uma dependência adicional, solicite especificamente esse arquivo e explique por quê.
-7. Não invente endpoints, validações, regras de negócio ou respostas do Apps Script. O código do backend não está presente neste ZIP.
-8. Preserve comportamentos não relacionados à solicitação. Se uma ambiguidade impedir uma alteração segura, faça uma pergunta objetiva antes de prosseguir.
-9. Valide o que for possível. Não declare testes executados se não os executou.
-10. Quando arquitetura, fluxos, regras ou responsabilidades mudarem, atualize este documento com o estado real do código.
-11. Ao concluir alterações futuras, gere um ZIP contendo somente os arquivos criados/alterados, mantendo caminhos relativos, no padrão `[NOME_DO_PROJETO]_Arquivos atualizados.zip`.
+1. **Leia este documento antes de qualquer coisa.** Use-o como **mapa inicial**, nunca como substituto do código-fonte.
+2. **Não releia nem peça todos os arquivos.** Use a seção 13 (mapa de tarefas) para descobrir os poucos arquivos relevantes.
+3. Peça ao usuário **somente** os arquivos necessários que ainda não estejam na conversa. Se, durante a análise, surgir nova dependência, peça o arquivo adicional e explique em uma frase por quê.
+4. **Confira o conteúdo-fonte** dos arquivos envolvidos antes de editar. Nomes de arquivos e descrições deste documento não bastam.
+5. Antes de editar, verifique: chamadas e **globais compartilhadas** (não há `import`; a ordem dos `<script>` em `index.html` é o "sistema de módulos"), **IDs do HTML** usados por `$('id')`, chaves de `localStorage`/IndexedDB, formato dos dados, efeitos colaterais.
+6. **Preserve** funcionalidades não relacionadas ao pedido. Alterações cirúrgicas, sem refatorar o que não foi pedido. Siga as convenções existentes (nomes em português, objetos globais `Api`/`UI`/`Leitor`/…, `el()` para criar DOM sem `innerHTML` com dados externos).
+7. **Não invente** endpoints, regras do Apps Script, colunas ou comportamentos. O código `.gs` não está disponível: se a tarefa depender dele, peça-o ao usuário.
+8. Havendo ambiguidade que impeça implementação segura, **faça uma pergunta objetiva** antes de seguir.
+9. **Não declare testes executados** se não os executou. Registre exatamente o que foi validado.
+10. Depois de alterar o projeto, **atualize este documento** (seções afetadas + seção 15) para refletir o estado real do código.
+11. Ao concluir, **gere obrigatoriamente o ZIP** só com os arquivos criados/alterados, preservando caminhos relativos, com o nome `[NOME_DO_PROJETO]_Arquivos atualizados.zip` (ex.: `Plano de Estudos_Arquivos atualizados.zip`). Não inclua o projeto inteiro, caches nem temporários. Verifique que o ZIP existe antes de dizer que o gerou.
+12. **Atenção — duas versões deste arquivo:** existe também `docs/Contexto_do_Projeto.md`, uma versão **anterior** deste contexto (escrita para um ZIP de 37 arquivos, com `README.md` e `.gitignore` na raiz, que **não existem** neste ZIP). **Este arquivo da raiz prevalece.** Ao atualizar, mantenha só uma versão coerente (pergunte ao usuário se a cópia em `docs/` deve ser removida ou substituída).
+
+---
 
 ## 3. Visão geral da arquitetura
 
-### 3.1 Organização
+Aplicação **estática, de duas páginas** (`index.html` e `prompts.html`), sem servidor próprio. O "backend" é um Google Apps Script externo. Persistência em três lugares:
 
-É uma aplicação de página única sem framework. `index.html` declara toda a estrutura e carrega scripts clássicos, não módulos ES. Os objetos/constantes globais (`Api`, `UI`, `Leitor`, `Epub`, `Zip`, `Biblioteca`, `Anot`, `Notas`) cooperam diretamente.
+| Onde | O quê |
+|---|---|
+| Google Sheets (via Apps Script) | Matérias, módulos, conclusão, prova/prioridade/status |
+| Google Drive (via Apps Script) | EPUBs (e, dentro deles, as anotações) |
+| Navegador (`localStorage`, IndexedDB) | Config da API (URL+token), preferências do leitor, prompts personalizados, biblioteca local de EPUBs com posição e anotações |
+
+### 3.1 Dependências entre scripts (confirmadas pelo código)
 
 ```mermaid
 flowchart TD
-  H[index.html] --> CSS[css/main.css]
-  H --> CFG[js/config.js]
-  CFG --> API[js/api.js]
-  API --> APP[js/app.js]
-  APP --> UI[js/ui.js]
-  APP --> IMP[js/importar.js]
-  IMP --> PROMPT[js/prompt.js]
-  IMP --> PARSER[js/parser.js]
-  H --> ZIP[js/zip.js]
-  ZIP --> EPUB[js/epub.js]
-  EPUB --> LEITOR[js/leitor.js]
-  LEITOR --> BIB[js/biblioteca.js]
-  LEITOR --> ANOT[js/anotacoes.js]
-  ANOT --> NOTAS[js/notas.js]
-  NOTAS --> API
-  NOTAS --> BIB
-  API --> GAS[API Web do Google Apps Script]
-  GAS --> SHEETS[Google Sheets]
-  GAS --> DRIVE[Google Drive / EPUBs]
+  CFG[config.js<br/>CAMPOS, ENUMS, marcado] --> UI[ui.js]
+  CFG --> APP[app.js]
+  CFG --> PAR[parser.js]
+  CFG --> IMP[importar.js]
+  API[api.js<br/>Api] --> APP
+  API --> IMP
+  API --> LEI[leitor.js]
+  API --> NOT[notas.js]
+  UI --> APP
+  UI --> LEI
+  PRM[prompt.js<br/>montarPrompt, montarPromptAula, copiarTexto] --> UI
+  PRM --> IMP
+  PAR --> IMP
+  APP -. "globais materias / carregar" .-> IMP
+  ZIP[zip.js<br/>Zip] --> EPUB[epub.js<br/>Epub]
+  ZIP --> ANOT[anotacoes.js<br/>Anot]
+  ANOT --> EPUB
+  EPUB --> LEI
+  EPUB --> NOT
+  BIB[biblioteca.js<br/>Biblioteca] --> LEI
+  BIB --> NOT
+  ANOT --> LEI
+  ANOT --> NOT
+  LEI <--> NOT
+  PRJ[prompts/*.json] --> PRM
+  PRJ --> GER[gerenciador-prompts.js<br/>só em prompts.html]
 ```
 
-O diagrama representa dependências observadas no frontend e integrações declaradas pelo cliente. A existência/implementação real do Apps Script, planilha e Drive não foi verificada porque os arquivos correspondentes não estão no ZIP.
+Observação: `ui.js` declara `$`, `el`, `opcoes`, `campo`, `icone`, `tituloModulo` e `UI`, usados por **todos** os outros scripts de `index.html`. `gerenciador-prompts.js` é uma IIFE independente (redefine `$` localmente) e só é carregado por `prompts.html`.
 
-### 3.2 Inicialização
+### 3.2 Inicialização de `index.html`
 
-A página carrega `css/main.css` e, ao final do `body`, os scripts nesta ordem exata:
+`<script>` no fim do `body`, **nesta ordem** (a ordem é obrigatória porque são scripts clássicos com globais): `config.js` → `api.js` → `ui.js` → `app.js` → `prompt.js` → `parser.js` → `importar.js` → `zip.js` → `epub.js` → `biblioteca.js` → `anotacoes.js` → `leitor.js` → `notas.js`.
 
-1. `js/config.js`
-2. `js/api.js`
-3. `js/ui.js`
-4. `js/app.js`
-5. `js/prompt.js`
-6. `js/parser.js`
-7. `js/importar.js`
-8. `js/zip.js`
-9. `js/epub.js`
-10. `js/biblioteca.js`
-11. `js/anotacoes.js`
-12. `js/leitor.js`
-13. `js/notas.js`
+Efeitos na carga:
+- `app.js` (fim): `UI.montarFiltros()`; se `Api.config().url` existe → `carregar()`, senão → `configurar()` (abre `#dlgConfig`).
+- `importar.js`: liga handlers (`btnImportar`, `btnCopiar`, `formImportar.onsubmit`).
+- `leitor.js` (fim): `Leitor.iniciar()` — carrega preferências, liga botões/atalhos/drag-and-drop.
+- `notas.js` (fim): `Notas.iniciar()` — liga botões de notas e o evento `online`.
 
-A ordem é importante porque os scripts usam globais definidos anteriormente. `app.js` chama `UI.montarFiltros()` e, se `Api.config().url` estiver preenchida, chama `carregar()`; caso contrário, abre o diálogo de configuração. `leitor.js` chama `Leitor.iniciar()` e `notas.js` chama `Notas.iniciar()` durante a avaliação do script.
+`prompts.html` carrega `css/main.css` + `css/sections/prompts.css` e apenas `js/gerenciador-prompts.js`.
 
 ### 3.3 Fluxo principal — matérias
 
 ```mermaid
 flowchart TD
-  A[Abertura da página] --> B{URL da API configurada?}
-  B -- Não --> C[Diálogo de configuração]
-  C --> D[Salvar URL e token no localStorage]
-  D --> E[Api.listar]
-  B -- Sim --> E
-  E --> F[Atualizar resumo e lista]
-  F --> G[Busca e filtros]
-  F --> H[Nova matéria / editar matéria]
-  H --> I[Validar nome e campos]
-  I --> J[Api.criar ou Api.atualizar]
-  J --> E
-  F --> K[Excluir matéria]
-  K --> L[Api.remover]
-  L --> E
+  A[Abrir index.html] --> B{Api.config.url?}
+  B -- não --> C[dlgConfig: URL + token] --> D[localStorage planoEstudos.api] --> E
+  B -- sim --> E[carregar: Api.listar]
+  E --> F[materias em memória → UI.resumo + filtrar → UI.lista]
+  F --> G[Clique no cartão → abrir → UI.formulario]
+  G --> H[submit: valida nome vazio/duplicado]
+  H --> I[Api.criar ou Api.atualizar] --> E
+  G --> J[Excluir: confirm → Api.remover] --> E
 ```
-
-Os dados das matérias são obtidos da API, mantidos em memória na variável global `materias` e renderizados por `UI`. A busca filtra localmente a lista já carregada.
 
 ### 3.4 Fluxo de importação de mapa
 
-1. O usuário abre “Gerar e importar mapa”.
-2. `montarPrompt(materia)` constrói instruções para uma IA produzir módulos/tópicos; o frontend tenta copiar o prompt para a área de transferência.
-3. O usuário cola a resposta da IA no formulário.
-4. `separarModulos()` identifica cabeçalhos `MÓDULO N` e captura o texto até o próximo módulo ou marcadores de fim reconhecidos.
-5. `preparar()` valida matéria, existência de módulos, faixa 1–18 e limite de 50.000 caracteres por célula.
-6. `montarDados()` combina módulos recebidos com os já existentes e define alguns campos iniciais.
-7. O formulário atualiza ou cria a matéria na API.
-
-A aplicação não chama uma API de IA: o prompt é copiado e a resposta é colada manualmente.
+1. `btnImportar` → `#dlgImportar` (datalist com as matérias existentes).
+2. `btnCopiar` → `montarPrompt(materia)` (carrega prompt `mapa-estudos`) → clipboard (fallback: coloca o prompt no textarea de resposta).
+3. Usuário cola a resposta da IA. `submit` → `Api.listar()` (atualiza `materias`) → `preparar()` → `confirm()` → `Api.criar`/`Api.atualizar` → `carregar()`.
+4. `preparar()` usa `separarModulos` + `montarDados` (seção 7).
 
 ### 3.5 Fluxo de leitura EPUB
 
-1. O usuário abre o leitor e escolhe um arquivo local, arrasta um EPUB ou seleciona um EPUB listado no Drive.
-2. `Epub.abrir()` lê o ZIP, encontra `META-INF/container.xml`, o OPF, o `spine`, metadados e sumário.
-3. `Biblioteca` persiste metadados e Blob em IndexedDB (`planoEstudos.leitor`, stores `livros` e `arquivos`).
-4. `Leitor.comecar()` prepara sumário, notas e posição anterior.
-5. `Leitor.irPara()` carrega o capítulo e escreve um documento no `iframe#quadro` usando `srcdoc`.
-6. O conteúdo do capítulo é sanitizado no cliente: scripts, estilos e diversos elementos são removidos; atributos de evento e estilos inline são removidos; imagens internas são convertidas para data URI; links internos são roteados pelo leitor.
-7. A rolagem é salva após debounce de 500 ms e ao trocar de capítulo/tela.
+```mermaid
+flowchart TD
+  A[Ler EPUB] --> B[Biblioteca local: IndexedDB]
+  A --> C[Lista do Drive: Api.listarEpubs]
+  B --> D[abrirDaBiblioteca / abrirArquivo]
+  C --> E[abrirDoDrive: Api.baixarEpub base64]
+  D --> F[Epub.abrir: Zip → container.xml → OPF → spine/sumário]
+  E --> F
+  F --> G[Leitor.comecar: Notas.abrir + irPara posição salva]
+  G --> H[Epub.capitulo i: sanitiza HTML]
+  H --> I[iframe#quadro.srcdoc = montarDocumento]
+  I --> J[aoCarregar: links, scroll, Notas.ligar → pintar grifos]
+```
 
 ### 3.6 Fluxo de anotações e Drive
 
-Grifos, marcadores e notas são mantidos em `Notas.itens`, persistidos nos metadados IndexedDB e gravados no EPUB em `META-INF/anotacoes.json`; grifos também são refletidos como elementos `<mark>` no XHTML dos capítulos. A sincronização com Drive ocorre após debounce de 4 segundos e ao evento `online`, usando `Api.baixarEpub`, mesclagem por ID/data de modificação e `Api.atualizarEpub` quando necessário.
+```mermaid
+flowchart TD
+  A[Grifar / marcar / editar nota] --> B[Notas.mudar: itens em memória + Biblioteca.atualizar pendente:true]
+  B --> C[agendar: 4 s] --> D[Notas.sincronizar id — fila serial]
+  D --> E{meta.driveId?}
+  E -- não --> X[fim: só local]
+  E -- sim --> F[Api.baixarEpub] --> G[Anot.ler + Anot.mesclar com locais]
+  G --> H{difere do remoto?}
+  H -- sim --> I[Anot.gravar: novo ZIP] --> J[Api.atualizarEpub]
+  H -- não --> K
+  J --> K[Biblioteca.salvarArquivo + atualizar anotacoes/pendente]
+```
+
+Livros **locais** (sem `driveId`) só sincronizam depois de "Salvar no Drive" (`Notas.enviar`), que cria o arquivo no Drive e troca o registro local para `id = 'drive:<driveId>'`.
+
+---
 
 ## 4. Estrutura de diretórios e arquivos
 
-Raiz real dentro do ZIP: `Plano-de-estudos/Plano-de-estudos-main/`.
-
 ```text
-Plano-de-estudos-main/
-├── .gitignore
-├── README.md
-├── index.html
-├── prompts.html
+(raiz do projeto)
+├── Contexto_do_Projeto.md        ← este arquivo (novo)
+├── index.html                    ← app principal (plano + leitor + diálogos)
+├── prompts.html                  ← gerenciador de prompts
+├── docs/
+│   ├── README.md                 ← como executar (servir por HTTP) + gerenciador de prompts
+│   └── Contexto_do_Projeto.md    ← versão ANTERIOR deste contexto (ver seção 2, item 12)
 ├── prompts/
 │   ├── manifest.json
 │   ├── mapa-estudos.json
 │   └── geracao-aulas.json
-├── css/
-│   ├── main.css
-│   ├── style.css
-│   ├── base/
-│   │   ├── reset.css
-│   │   ├── tokens.css
-│   │   └── typography.css
-│   ├── components/
-│   │   ├── accordion.css
-│   │   ├── alert.css
-│   │   ├── badges.css
-│   │   ├── buttons.css
-│   │   ├── dialog.css
-│   │   ├── forms.css
-│   │   └── icons.css
-│   ├── layout/
-│   │   ├── header.css
-│   │   └── page.css
-│   └── sections/
-│       ├── filtros.css
-│       ├── leitor.css
-│       ├── lista.css
-│       ├── modal-importar.css
-│       ├── modal-materia.css
-│       └── resumo.css
-└── js/
-    ├── anotacoes.js
-    ├── api.js
-    ├── app.js
-    ├── biblioteca.js
-    ├── config.js
-    ├── epub.js
-    ├── importar.js
-    ├── leitor.js
-    ├── notas.js
-    ├── parser.js
-    ├── prompt.js
-    ├── ui.js
-    └── zip.js
+├── js/
+│   ├── config.js  api.js  ui.js  app.js  prompt.js  parser.js  importar.js
+│   ├── zip.js  epub.js  biblioteca.js  anotacoes.js  leitor.js  notas.js
+│   └── gerenciador-prompts.js
+└── css/
+    ├── main.css                  ← folha ativa (só @import)
+    ├── style.css                 ← NÃO referenciada por nenhum arquivo (órfã)
+    ├── base/        reset.css  tokens.css  typography.css
+    ├── layout/      header.css  page.css
+    ├── components/  accordion alert badges buttons dialog forms icons progress (.css)
+    └── sections/    filtros leitor lista modal-importar modal-materia prompts resumo (.css)
 ```
 
-- ZIP recebido: 44 entradas no total, sendo 37 arquivos e 7 entradas de diretório.
-- Todos os 37 arquivos presentes foram abertos e avaliados. Os arquivos de código, HTML e CSS foram lidos; arquivos pequenos como `.gitignore` e `README.md` também foram conferidos.
-- Não havia dependências vendorizadas, `node_modules`, build, cache, banco local, migrações, imagens ou outros binários no ZIP.
-- `css/style.css` existe, mas não é referenciado pelo `index.html`; a folha ativa é `css/main.css`, que importa a árvore modular.
-- `README.md` contém apenas `# Plano-de-estudos`, sem instruções técnicas adicionais.
+**Inventário: 43 arquivos no ZIP recebido** (este `Contexto_do_Projeto.md` da raiz foi criado depois e não entra na contagem):
+
+| Tipo | Qtde | Observação |
+|---|---|---|
+| HTML | 2 | `index.html`, `prompts.html` |
+| JS | 14 | todos em `js/` |
+| JSON | 3 | `prompts/` |
+| CSS | 22 | `main.css`, `style.css`, 3 base, 2 layout, 8 components, 7 sections |
+| Markdown | 2 | `docs/README.md`, `docs/Contexto_do_Projeto.md` (anterior) |
+| **Total** | **43** | |
+
+Não há: `package.json`, lockfile, `node_modules`, build, testes, imagens/binários, migrações, banco local, código do Apps Script (`.gs`), `.gitignore`, arquivos de deploy. Nada foi excluído da leitura por ser binário/vendorizado.
+
+---
 
 ## 5. Descrição detalhada dos arquivos
 
-### 5.1 Arquivos de raiz
+### 5.1 HTML
 
-#### `index.html`
-- Documento principal e ponto de entrada visual. Define idioma `pt-BR`, viewport, título, preconnect e importação de Google Fonts (`Bricolage Grotesque` e `Source Sans 3`), além de `css/main.css`.
-- Declara sprite SVG com símbolos usados pela interface.
-- Declara cabeçalho e ações: configurar API, recarregar, abrir leitor, gerar/importar mapa e criar matéria.
-- Declara áreas de resumo, filtros, aviso e lista.
-- Declara diálogos de matéria, importação, configuração da API e edição de nota.
-- Declara o leitor EPUB, biblioteca, controles de leitura, `iframe` sandbox, sumário e painel de notas.
-- Os IDs HTML são contratos diretos para os seletores `$('id')` usados nos scripts. Alterar IDs exige procurar referências em todos os JS.
-- O `iframe` usa `sandbox="allow-same-origin"` sem `allow-scripts`. O conteúdo carregado é atribuído por `srcdoc`.
-- Scripts clássicos são carregados na ordem documentada na seção 3.2.
+#### `index.html` (256 linhas)
+- Idioma `pt-BR`, `color-scheme: light dark`, preconnect + Google Fonts, `css/main.css`.
+- **Sprite SVG** `<svg class="sprite">` com símbolos `#i-*` (livro, mais, fechar, busca, recarregar, ajustes, mapa, lapis, cadeado, varinha, epub, esquerda, direita, lista, lixeira, enviar, marcador). Usados por `<use href="#i-…">` e por `icone(nome)` em `ui.js`.
+- **Cabeçalho** `.topo`: `btnConfig`, `btnRecarregar`, link `prompts.html` ("Prompts de IA"), `btnLeitor` ("Ler EPUB"), `btnImportar` ("Gerar e importar mapa"), `btnNova` ("Nova matéria").
+- **Corpo:** `#resumo`, filtros (`#busca`, `#fProva`, `#fPrioridade`, `#fStatus`), `#aviso`, `#lista`.
+- **Diálogos:** `#dlgMateria` (`#formMateria`, `#campos`, `#erroForm`, `#btnExcluir`, `#btnSalvar`, `#tituloForm`), `#dlgImportar` (`#formImportar`, input `materia` + `#listaMaterias`, `#btnCopiar`, textarea `resposta`, `#msgImportar`, `#btnGravar`), `#dlgConfig` (`#formConfig`: campos `url`, `token`).
+- **Leitor** `#leitor` (`hidden` por padrão): tela biblioteca `#leitorBiblioteca` (`btnLeitorFechar`, `btnSincronizarDrive`, `btnEnviarDrive`, `btnEscolherEpub`, inputs file `arquivoEpub`/`arquivoEpubDrive`, `statusDrive`, `zonaSoltar`, `msgLeitor`, `vazioLivros`, `listaLivros`) e tela de leitura `#leitorLeitura` (`btnBiblioteca`, `btnSumario`, `tituloLivro`, `tituloCapitulo`, `btnMarcar`, `btnNotas`, `btnFonteMenos/Mais`, `selTema`, `avisoLeitura`, `sumario`/`listaSumario`, **`iframe#quadro sandbox="allow-same-origin"`**, `painelNotas` (`btnNovaNota`, `btnBaixarEpub`, `btnSalvarDrive`, `statusNotas`, `listaNotas`), `barraGrifo` (botões `data-cor`), rodapé `btnAnterior`/`progressoLeitura`/`textoProgresso`/`btnProximo`) e `#dlgNota` (`trechoNota`, `textoNota`, `corNota`, `btnExcluirNota`, `btnCancelarNota`, `btnSalvarNota`).
+- **IDs são contratos** com `$('id')`. Verificação automática: todo `$('id')`/`getElementById` dos JS existe no HTML (exceto `estilo-leitor`, criado dinamicamente dentro do iframe). `#estadoArmazenamento` (prompts.html) existe mas **não** é referenciado por JS.
 
-#### `README.md`
-- Uma linha: `# Plano-de-estudos`.
-- Não documenta instalação, execução, API, arquitetura ou testes.
-
-#### `.gitignore`
-- Contém `.gs` e `/apps-script/`.
-- Indica que arquivos `.gs` e a pasta `apps-script` são excluídos do versionamento/entrega conforme esse padrão. A pasta ignorada não está presente no ZIP.
-- Não se pode concluir pelo `.gitignore` qual código de backend existe ou qual versão está implantada.
-
-#### `css/style.css`
-- Folha CSS monolítica antiga/alternativa, com regras gerais de layout, botões, formulários, cartões, diálogos e módulos.
-- **Não é carregada por `index.html`**. A folha efetiva é `css/main.css`. Antes de editar ou remover, confirmar se algum consumidor externo a utiliza (por exemplo, uma página alternativa que não veio no ZIP).
+#### `prompts.html` (33 linhas)
+- Página do gerenciador. `body.pagina-prompts` (classe **sem regra CSS**). Carrega `main.css` e `prompts.css`.
+- Elementos usados por `gerenciador-prompts.js`: `listaPrompts`, `btnNovo`, `btnExportar`, `btnImportar`, `arquivoImportar`, `tituloEditor`, `descricaoEditor`, `seloEstado`, `metadadosPrompt`, `nomePrompt`, `idPrompt` (disabled), `descPrompt`, `textoPrompt`, `contadorPrompt`, `mensagem`, `btnRestaurar`, `btnDuplicar`, `btnSalvar`.
+- Texto de ajuda lista as variáveis `{{materia}}`, `{{numero}}`, `{{modulo}}` (omite `{{nome_arquivo}}`, que o código também substitui — ver seção 12).
 
 ### 5.2 JavaScript
 
 #### `js/config.js`
-- Define `CAMPOS`: nomes das colunas da planilha. `materia` = `Matéria`, `atual` = `Tópico atual`, arrays de 18 colunas `MÓDULO 1..18` e `CONCLUÍDO 1..18`.
-- Define `ENUMS`: `Prova` (`ENEM`, `Ambos`, `Concurso`), `Prioridade` (`Alta`, `Média`, `Baixa`) e `Status` (`Não iniciado`, `Estudando`).
-- `marcado(v)`: converte valor para string minúscula e compara com `'true'`.
-- `STORAGE_KEY = 'planoEstudos.api'`: chave do `localStorage` para configuração da API.
-- É dependência compartilhada de `app.js`, `ui.js`, `parser.js` e `importar.js`. Mudanças nos nomes dos campos precisam ser compatibilizadas com a planilha e o Apps Script.
+- `CAMPOS`: `materia='Matéria'`, `atual='Tópico atual'`, `concluidos=['CONCLUÍDO 1'..'CONCLUÍDO 18']`, `modulos=['MÓDULO 1'..'MÓDULO 18']`. **Nomes de colunas da planilha.**
+- `ENUMS`: `Prova` (`ENEM`,`Ambos`,`Concurso`), `Prioridade` (`Alta`,`Média`,`Baixa`), `Status` (`Não iniciado`,`Estudando`).
+- `marcado(v)`: `String(v).toLowerCase()==='true'`.
+- Usado por: `ui.js`, `app.js`, `parser.js`, `importar.js`.
 
 #### `js/api.js`
-- Objeto global `Api`.
-- `config()`: lê e faz parse do objeto JSON armazenado em `localStorage[STORAGE_KEY]`; retorna `{}` em erro.
-- `salvarConfig(cfg)`: grava JSON no `localStorage`.
-- `chamar(action, extra={})`: exige `url` e `token`; faz `POST` com `Content-Type: text/plain;charset=utf-8` e corpo JSON `{token, action, ...extra}`; lança erro para HTTP não-2xx, JSON inválido ou `json.ok` falso; retorna `json.data`.
-- Métodos de domínio: `listar`, `criar(dados)`, `atualizar(materia,dados)`, `remover(materia)`.
-- Métodos EPUB/Drive: `listarEpubs`, `enviarEpub(nome,mimeType,base64)`, `atualizarEpub(fileId,base64)`, `baixarEpub(fileId)`.
-- O comentário explica que `text/plain` evita preflight CORS com Apps Script. O servidor não está disponível para confirmar se isso continua necessário.
-- O cliente presume resposta JSON com `{ok, data}` ou `{ok:false, error}`. Para download, espera objeto com `base64`; para upload pode receber `id` ou `fileId`.
-
-#### `js/app.js`
-- Estado global: `materias` (array retornado por `Api.listar`) e `atual` (registro em edição, ou `null` na criação).
-- `avisar(texto,tipo)`: atualiza texto e `data-tipo` do aviso.
-- `filtrar()`: aplica busca sem diferenciar maiúsculas/minúsculas nos campos de matéria e módulos, além de filtros exatos de prova, prioridade e status; chama `UI.lista`.
-- `abrir(item)`: define registro atual e chama `UI.formulario`.
-- `carregar()`: chama `Api.listar`, atualiza resumo e lista; exibe erros.
-- `executar(acao)`: desabilita botões do formulário, executa ação assíncrona, fecha diálogo e recarrega; mostra erro no formulário e reabilita botões.
-- Submit do formulário: transforma `FormData` em objeto, coleta estado dos checkboxes exibidos, remove espaços externos do nome e impede nome vazio ou duplicado (comparação case-insensitive, exceto o próprio registro em edição); chama `Api.criar` ou `Api.atualizar`.
-- `btnExcluir`: confirma e chama `Api.remover`.
-- `configurar()`: preenche URL/token do formulário e abre diálogo.
-- Submit da configuração: grava URL/token e chama `carregar`.
-- Inicializa fechamento dos diálogos, botões e filtros. `Api.config().url` determina se carrega dados ou abre configuração.
-- Observação: a validação de duplicidade está no frontend; não há prova de validação equivalente no backend.
+- `STORAGE_KEY='planoEstudos.api'`.
+- `Api.config()` → `{url,token}` do `localStorage` (ou `{}` em erro); `Api.salvarConfig(cfg)`.
+- `Api.chamar(action, extra)`: exige `url` e `token` (senão `Error('Configure a URL e o token da API.')`); `POST` com `Content-Type: text/plain;charset=utf-8` (evita preflight CORS do Apps Script) e corpo `JSON.stringify({token, action, ...extra})`; erro se `!res.ok`, se o corpo não for JSON, ou se `json.ok` falso (`throw new Error(json.error)`); retorna `json.data`.
+- Atalhos: `listar()`, `criar(dados)`, `atualizar(materia,dados)`, `remover(materia)`, `listarEpubs()`, `enviarEpub(nome,mimeType,base64)`, `atualizarEpub(fileId,base64)`, `baixarEpub(fileId)`.
 
 #### `js/ui.js`
-- Utilitários globais:
-  - `$`: atalho para `document.getElementById`.
-  - `el(tag,props,...filhos)`: cria elemento e adiciona filhos; usa propriedades/texto DOM, não concatena HTML.
-  - `opcoes(select,valores,vazio)`: reconstrói opções de `<select>`.
-  - `campo(nome,controle)`: associa rótulo e `name`.
-  - `icone(nome)`: cria SVG `<use href="#i-NOME">`.
-  - `tituloModulo(texto)`: remove prefixo `MÓDULO N —` da primeira linha.
-- `UI.montarFiltros()`: popula filtros usando `ENUMS`.
-- `UI.resumo(itens)`: calcula total de matérias, `Estudando`, `Não iniciado` e prioridade `Alta`.
-- `UI.lista(itens,aoAbrir)` e `UI.cartao(item,aoAbrir)`: constroem cartões com prova, prioridade, status, progresso (checkboxes concluídos versus módulos preenchidos) e tópico atual.
-- `UI.seletorAtual(valor)`: cria seletor para tópico atual.
-- `UI.modulo(i,texto,concluido,aoEstudar)`: cria textarea, checkbox e botão “Estudar agora”; ao marcar o módulo atualmente selecionado, procura e seleciona o próximo módulo preenchido ainda não concluído.
-- `UI.gerarAula(alvo)`: cria botão para montar prompt com `montarPromptAula`, copiar para clipboard e apresentar fallback em textarea se a cópia falhar. Não gera EPUB.
-- `UI.formulario(item)`: constrói formulário dinâmico, enumera campos, mostra módulos preenchidos, permite adicionar módulos até 18, calcula alvo para gerar aula e sincroniza seletor/contagem.
-- `alvo()` prioriza módulo atual preenchido; senão primeiro módulo preenchido não concluído; senão primeiro preenchido; retorna `-1` se nenhum.
-- `sincronizar()` mantém opções do seletor conforme módulos visíveis e atualiza botão de geração.
-- Depende de `CAMPOS`, `ENUMS`, `marcado`, `montarPromptAula` e dos IDs de `index.html`.
+- Utilitários globais: `$(id)`; `el(tag, props, ...filhos)` (cria nó com `Object.assign` + `append`; seguro contra injeção de HTML se usar `textContent`); `opcoes(select, valores, vazio)`; `campo(nome, controle)` (define `controle.name=nome` e envolve em `label.campo`); `icone(nome)` (SVG `<use href="#i-nome">`); `tituloModulo(texto)` (1ª linha sem prefixo `MÓDULO N —`).
+- `UI.montarFiltros()`: popula `#fProva/#fPrioridade/#fStatus` com `ENUMS`.
+- `UI.resumo(itens)`: 4 estatísticas — total, `Status==='Estudando'`, `Status==='Não iniciado'`, `Prioridade==='Alta'`.
+- `UI.lista(itens, aoAbrir)` / `UI.cartao(item, aoAbrir)`: botão `.cartao` com título, selo de status, chips de prova e prioridade, `<progress>` (módulos com texto não vazio = total; checkboxes `marcado(...)` = feitos), "Tópico atual: módulo N". `data-prioridade` define a cor; `data-completo` quando `total && feitos===total`.
+- `UI.seletorAtual(valor)`: select "Tópico atual".
+- `UI.modulo(i, texto, concluido, aoEstudar)`: bloco com textarea (`name='MÓDULO i+1'`), checkbox `name='CONCLUÍDO i+1'` e botão "Estudar agora". **Ao marcar** "Concluído" no módulo que é o "Tópico atual", move o seletor para o próximo módulo preenchido e não concluído.
+- `UI.gerarAula(alvo)`: botão grande que chama `montarPromptAula(materia, i+1, textoDoModulo)` e `copiarTexto`; fallback com textarea somente leitura; retorna `{bloco, atualizar}`.
+- `UI.formulario(item)`: monta o formulário dinâmico (matéria, 3 selects, tópico atual, bloco gerar aula, painel `<details>` de módulos). Só os módulos **com texto** aparecem; "Adicionar módulo N" insere o próximo índice livre. `alvo()` escolhe o módulo da aula: tópico atual (se preenchido) → primeiro preenchido não concluído → primeiro preenchido → `-1`. `sincronizar()` reconstrói as opções do seletor e o botão de adicionar. Abre `#dlgMateria`.
+- Depende de `CAMPOS`, `ENUMS`, `marcado`, `montarPromptAula`, `copiarTexto`.
+
+#### `js/app.js`
+- Globais: `materias` (lista da API), `atual` (registro em edição ou `null`).
+- `avisar(texto,tipo)`; `filtrar()` (busca case-insensitive em `Matéria` + 18 módulos, filtros por igualdade exata combinados com AND; mensagem de vazio); `abrir(item)`; `carregar()` (`Api.listar` → `UI.resumo` + `filtrar`; erros em `#aviso`); `executar(acao)` (desabilita botões do form, executa, fecha `#dlgMateria`, `carregar()`; erro → `#erroForm`; `finally` reabilita).
+- **Submit do formulário:** `Object.fromEntries(new FormData(form))`; sobrescreve `dados['CONCLUÍDO n']` com booleano para os checkboxes **existentes** no formulário; `trim` no nome; valida **nome vazio** e **duplicado** (comparação case-insensitive com todos os outros `materias`, comentário: "o script não valida nome duplicado ao renomear"); chama `Api.atualizar(nomeAntigo, dados)` ou `Api.criar(dados)`.
+- `btnExcluir` → `confirm` → `Api.remover(nome)`.
+- `configurar()` / submit de `#formConfig` → `Api.salvarConfig({url,token})` (trim) → `carregar()`.
+- Fecha qualquer `<dialog>` por `[data-fechar]`; liga `btnNova/btnConfig/btnRecarregar` e `oninput` dos filtros.
 
 #### `js/prompt.js`
-- Mantém a interface `montarPrompt(materia)` e `montarPromptAula(materia,numero,modulo)`, agora assíncronas.
-- Carrega `prompts/manifest.json` e os JSON-base listados nele por `fetch`; mantém cache em memória durante a página.
-- Aplica substituições do `localStorage` na chave `planoEstudos.prompts.v1` antes de preencher as variáveis `{{materia}}`, `{{numero}}`, `{{modulo}}` e `{{nome_arquivo}}`.
-- `copiarTexto(texto)`: tenta `navigator.clipboard.writeText`; em falha, cria textarea temporário, seleciona e usa `document.execCommand('copy')`; retorna booleano.
-- A geração continua sendo manual: o frontend monta e copia o texto, não chama um provedor de IA.
-
-#### `js/gerenciador-prompts.js` e `prompts.html`
-- Página independente de gerenciamento dos prompts, acessível pelo link “Prompts de IA” no cabeçalho de `index.html`.
-- Permite visualizar o texto bruto, editar nome/descrição/conteúdo, salvar substituições no `localStorage`, restaurar o JSON-base, duplicar, criar prompts locais e importar/exportar um pacote JSON.
-- Os novos prompts criados/duplicados ficam armazenados localmente e no backup exportado. Os fluxos atuais da aplicação continuam consumindo os IDs `mapa-estudos` e `geracao-aulas`; novos IDs exigem integração explícita em um fluxo para serem utilizados pela aplicação.
-
-#### `prompts/*.json`
-- `manifest.json` lista os prompts-base e seus arquivos.
-- `mapa-estudos.json` contém o texto-base usado para gerar mapas; `geracao-aulas.json` contém o texto-base de aulas EPUB.
-- Esses arquivos são a fonte padrão versionada no projeto. O navegador não grava diretamente neles: grava substituições no `localStorage`; exportar/importar JSON transporta as personalizações entre origens/dispositivos.
+- `PROMPTS_STORAGE_KEY='planoEstudos.prompts.v1'`, `PROMPTS_MANIFEST_URL='prompts/manifest.json'`; cache em memória `_promptsBasePromise/_promptsCache`.
+- `lerOverridesPrompts()` (objeto `{id: promptCompleto}` do `localStorage`); `carregarPromptsBase()` (fetch do manifest + um fetch por prompt, `cache:'no-store'`; erros em português); `obterPrompt(id)` (override tem prioridade; erro se não existir); `preencherVariaveisPrompt(texto, valores)` (`{{chave}}` → valor; **tokens desconhecidos permanecem**); `slugPrompt(texto)`.
+- `montarPrompt(materia)` → prompt `mapa-estudos` com `{{materia}}`. `montarPromptAula(materia, numero, modulo)` → prompt `geracao-aulas` com `{{materia}}`,`{{numero}}`,`{{modulo}}`,`{{nome_arquivo}}` = `modulo-<numero>-<slug>.epub`. Ambos `async`.
+- `copiarTexto(texto)`: `navigator.clipboard.writeText`; fallback textarea + `execCommand('copy')`; retorna booleano.
+- **Só os IDs `mapa-estudos` e `geracao-aulas` são consumidos pelo app.** Prompts criados/duplicados no gerenciador não são usados por nenhum fluxo.
 
 #### `js/parser.js`
-- `LIMITE_CELULA = 50000`, indicado como limite do Google Sheets.
-- `separarModulos(texto)`: percorre linhas; identifica cabeçalhos `MÓDULO N` (aceita variações de acento, Markdown e separadores `—–:-`), agrupa conteúdo por número; encerra captura em linha que começa com “verificação de cobertura” ou “continua no módulo”; remove marcações `**` das linhas de conteúdo.
-- Retorna objeto indexado pelo número, com `titulo` e `texto`. Cabeçalhos repetidos para o mesmo número substituem a entrada anterior.
-- `montarDados(materia,modulos,existente)`: monta objeto com nome, escreve módulos recebidos nos campos correspondentes e mantém módulos anteriores não substituídos; define tópico atual para o menor módulo recebido se ainda não houver; para matéria nova inicializa 18 conclusões como `false`, prioridade `Média` e status `Não iniciado`.
-- Também procura `Onde cai: ENEM|Concurso|Ambos` em todos os módulos e define `Prova` conforme os valores encontrados.
-- A regex `fim` interrompe o parse em marcadores reconhecidos; conteúdo posterior não entra nos módulos.
-- Não há regra de validação de consistência pedagógica do mapa, apenas parsing/limites estruturais.
+- `LIMITE_CELULA=50000` (comentário: limite do Google Sheets).
+- `separarModulos(texto)` → `{N:{titulo,texto}}`. Cabeçalho (regex, case-insensitive): linha inteira `[#…] [**] MÓDULO N [**] [—|–|:|- título]`. Linha que começa (ignorando `# * dígitos . espaços`) com "verificação de cobertura" ou "continua no módulo" **encerra** a captura (`atualN=null`; linhas seguintes são ignoradas até outro cabeçalho). Remove `**` das linhas; a linha do cabeçalho tem `#` e `*` removidos. Cabeçalho repetido do mesmo N **substitui** o anterior. O campo `titulo` é calculado mas **não é usado** em nenhum outro lugar.
+- `montarDados(materia, modulos, existente)` → objeto para a API: `Matéria` (do existente, se houver), `MÓDULO n` recebidos; se `existente['Tópico atual']` vazio → `Tópico atual = menor N recebido` (**número**); se nova → todos `CONCLUÍDO n=false`, `Prioridade='Média'`, `Status='Não iniciado'`; deriva `Prova` varrendo `Onde cai:\s*(ENEM|Concurso|Ambos)` em **todos** os módulos (novos + existentes): só `enem` → `ENEM`, só `concurso` → `Concurso`, senão `Ambos`. Só define `Prova` se achou alguma ocorrência — **inclusive sobrescrevendo** a prova de uma matéria existente.
 
 #### `js/importar.js`
-- Liga os eventos do formulário de importação.
-- Clique em `btnImportar`: reseta formulário, limpa mensagem, preenche datalist com matérias existentes e abre diálogo.
-- Clique em `btnCopiar`: exige matéria e copia `montarPrompt(materia)`; fallback preenche textarea de resposta com o prompt para cópia manual.
-- `preparar()`: lê matéria e resposta, chama `separarModulos`, valida presença de módulos, faixa 1–18 e limite de 50.000 caracteres por módulo; procura matéria existente sem diferenciar caixa; retorna dados montados.
-- Submit: desabilita botão, atualiza `materias` com `Api.listar()` para evitar usar lista antiga, confirma operação e módulos, chama `Api.atualizar` ou `Api.criar`, fecha diálogo e recarrega.
-- O `finally` reabilita botão mesmo em cancelamento/erro.
-
-#### `js/biblioteca.js`
-- Objeto `Biblioteca`: persistência local IndexedDB.
-- Banco `planoEstudos.leitor`, versão 1, object stores `livros` e `arquivos`, ambos com `keyPath: 'id'`.
-- `banco()`: cria conexão lazy; rejeita se IndexedDB indisponível.
-- `transacao(lojas,modo,acao)`: encapsula transação e resolve com resultado do pedido quando a transação termina.
-- `listar()`: lê todos os metadados e ordena por `lidoEm` decrescente.
-- `obter(id)`, `arquivo(id)`: recuperam metadados e Blob.
-- `salvar(meta,blob)`: grava arquivo e metadados em transação readwrite.
-- `atualizar(id,mudancas)`: lê metadados e aplica objeto ou função transformadora antes de gravar; usada para posição e anotações.
-- `salvarArquivo(id,blob)` e `remover(id)`: atualizam/removem stores correspondentes.
-- Não existe rotina de migração além da criação inicial da versão 1.
+- Globais `form` (`#formImportar`) e `msg(texto,tipo)`.
+- `btnImportar.onclick`: reset, preenche `#listaMaterias`, abre diálogo. `btnCopiar.onclick`: exige matéria; copia `montarPrompt` (fallback no textarea).
+- `preparar()`: valida matéria; nenhum "MÓDULO N" → erro; N fora de 1–18 → erro; texto > `LIMITE_CELULA` → erro; busca matéria existente por nome (trim, case-insensitive); retorna `{existente, numeros, dados}`.
+- `form.onsubmit`: desabilita `btnGravar`; **recarrega `materias` com `Api.listar()`** antes de decidir criar/atualizar; `confirm('Criar/Atualizar "X" com os módulos …?')`; chama `Api.atualizar`/`Api.criar`; fecha `#dlgImportar`; `carregar()` (de `app.js`).
 
 #### `js/zip.js`
-- Implementa leitor/gravador ZIP mínimo, suficiente segundo o comentário para EPUB.
-- `Zip.crc(dados)`: calcula CRC-32.
-- `Zip.abrir(buffer)`: procura assinatura do diretório central no final do arquivo, lê entradas e seus metadados; busca nomes sem diferenciar caixa.
-- Retorna interface `existe`, `nomes`, `ler` e `gravar`.
-- `ler(nome)`: suporta método 0 (stored) e 8 (deflate), usando `DecompressionStream('deflate-raw')`; outros métodos geram erro.
-- `gravar(mudancas)`: copia entradas não alteradas e substitui/adiciona entradas alteradas sem compressão, montando cabeçalhos e diretório central.
-- Limitações a considerar: a implementação é simplificada; não há evidência de suporte a ZIP64, criptografia, diretórios centrais ZIP multidisco ou validação explícita de CRC ao ler. A ordem das entradas é a ordem do diretório central; a função não implementa política específica para manter `mimetype` primeiro além do comentário, então isso deve ser validado antes de depender da conformidade EPUB após gravação.
+- `Zip.crc(dados)` — CRC-32 bit a bit.
+- `Zip.abrir(buffer)` (async) lê o EOCD (últimos ~64 KB), o diretório central e devolve `{existe(nome), nomes(), gravar(mudancas), ler(nome)}`. Busca de nome é **case-insensitive**.
+  - `ler`: métodos 0 (stored) e 8 (deflate via `DecompressionStream('deflate-raw')`); outro → erro. **Não valida CRC na leitura.**
+  - `gravar(Map<nome,Uint8Array>)`: cria novo ZIP copiando as entradas originais intactas (sem recomprimir) e substituindo/adicionando as alteradas **sem compressão** (método 0), flags `0x0800` (UTF-8), data fixa `0x21`; mantém a ordem original (`mimetype` continua primeiro se já era); entradas novas vão ao final. Retorna `Blob` `application/epub+zip`.
+- Limitações: sem ZIP64, sem criptografia, sem multi-disco.
 
 #### `js/epub.js`
-- `Epub.TIPOS`: mapeia extensões comuns de imagem para MIME.
-- `resolver(base,href)`: resolve caminho relativo a um arquivo do pacote usando URL auxiliar e separa fragmento.
-- `base64(bytes)`: converte bytes em base64 em blocos.
-- `abrir(buffer)`:
-  - abre ZIP com `Zip.abrir`;
-  - lê e interpreta `META-INF/container.xml`, localiza `rootfile`/OPF;
-  - lê itens do manifest e o `spine`, ignorando `linear="no"`;
-  - exige ao menos um item no spine;
-  - lê metadados `title` e `creator`;
-  - cria índice caminho→capítulo;
-  - tenta sumário EPUB 3 (`nav`) ou EPUB 2 (`ncx`); em falha/ausência, gera sumário genérico por capítulo;
-  - retorna objeto do livro com título, autor, total, sumário, mapeamento e `capitulo(i)`.
-- `capitulo(i)`: parseia XHTML/HTML, remove `script`, `style`, `link`, `meta`, `iframe`, `object`, `embed`, áudio, vídeo, `base` e `form`; remove atributos `on*`, `style` e `srcset`; converte imagens relativas locais em data URI; remove recursos externos com esquema; converte links internos em atributos `data-epub-*` e links externos HTTP/mailto para nova aba.
-- Grifos `<mark data-plano>` são limpos antes da apresentação para que sejam redesenhados a partir dos dados de anotação.
-- A tentativa de recuperar XML escapando `&` soltos é uma tolerância explícita a EPUBs com XML malformado.
-- Dependências: `Zip`, `Anot` e APIs DOM/URL/Blob. `Epub` não gera EPUB; abre e transforma conteúdo para exibição.
+- `Epub.TIPOS` (extensão → MIME de imagens); `Epub.resolver(base, href)` → `{caminho, fragmento}` (usa `URL` com base fictícia `http://epub/`); `Epub.base64(bytes)` (em blocos de 0x8000).
+- `Epub.abrir(buffer)` → objeto livro: lê `META-INF/container.xml` → OPF → `manifest` (`itens`) e `spine` (ignora `linear="no"`; erro se vazio); `titulo`/`autor` (`title`/`creator`); `sumario` de `nav.xhtml` (EPUB 3, `properties~=nav`) ou `toc.ncx` (EPUB 2) ou, se falhar, "Capítulo N". XML inválido tenta uma 2ª vez escapando `&` soltos (EPUBs gerados por IA).
+  - Retorna `{titulo, autor, total, sumario[{titulo,indice,fragmento,nivel}], indicePorCaminho(c), caminho(i), tituloDoCapitulo(i), capitulo(i)}`.
+  - `capitulo(i)`: parseia como `text/html`; remove `script, style, link, meta, iframe, object, embed, audio, video, base, form`; chama `Anot.limpar(body)`; remove atributos `on*`, `style`, `srcset`; imagens relativas viram `data:` URI (via `zip.ler`); `src`/`href` com esquema externo são removidos (img) ou, para `<a>`, `http(s)/mailto` abrem em nova aba e outros esquemas perdem o `href`; links internos recebem `data-epub-caminho`/`data-epub-fragmento` e `href="#"`; retorna `body.innerHTML`. **O CSS do EPUB é totalmente descartado.**
+- Depende de `Zip` e `Anot`.
 
-#### `js/leitor.js`
-- Constante `PREFS_LEITOR = 'planoEstudos.leitor'`.
-- Objeto `Leitor`: estado do livro, lista remota de EPUBs, ID atual, índice do capítulo, token de concorrência, posição pendente, timer e preferências `{tamanho:110,tema:'auto'}`.
-- `iniciar()`: carrega preferências do `localStorage`; configura tema, botões, inputs de arquivo, navegação, tema, iframe e drag-and-drop; registra teclado global.
-- `abrirTela`, `fecharTela`, `mostrarBiblioteca`: alternam telas, salvam posição, limpam iframe e atualizam biblioteca.
-- `cartaoLivro(meta)`: monta cartão de livro local com progresso e ação de remoção.
-- `sincronizarDrive({silencioso})`: exige URL/token; chama `Api.listarEpubs`, guarda resultados e redesenha biblioteca.
-- `desenharBiblioteca()`: combina cartões locais (IndexedDB) e remotos (Drive).
-- `cartaoDrive(meta)`: exibe metadados remotos.
-- `abrirDoDrive(meta)`: baixa base64, cria Blob, abre EPUB, lê/mescla anotações locais e do arquivo, salva cache local e começa leitura.
-- `enviarParaDrive(arquivo)`: valida extensão/MIME, exige API, abre o EPUB antes de enviar, converte bytes para base64, envia e atualiza lista.
-- `abrirDaBiblioteca(id)`: lê metadados/Blob local, abre e restaura posição.
-- `abrirArquivo(arquivo)`: valida extensão/MIME, abre EPUB, cria ID local com nome/tamanho/lastModified, mescla anotações existentes e do arquivo, tenta salvar em IndexedDB e começa leitura mesmo se o armazenamento falhar (avisa que não será reaberto depois).
-- `comecar(livro,id,posicao)`: salva posição anterior, atualiza estado/tela, monta sumário, abre notas, restaura capítulo/rolagem e inicia sincronização.
-- `irPara(i,{rolagem,fragmento,grifo})`: valida índice, usa token para descartar carregamento antigo, salva posição ao trocar capítulo, obtém HTML e atualiza iframe via `srcdoc`.
-- `atualizarBarra()`: atualiza título, botões anterior/próximo, progresso e estado do sumário.
-- `alternarSumario()`: alterna sumário e fecha painel de notas.
-- `aoCarregar()`: intercepta links internos, edição de grifos, teclado, drag-and-drop e rolagem; aplica posição/fragmento/grifo pendente; ativa `Notas`.
-- `seguirLink(caminho,fragmento)`: navega entre capítulos ou fragmentos; links para fora do livro exibem aviso.
-- `tecla(e)`: Escape fecha sumário, volta à biblioteca ou fecha leitor; setas esquerda/direita navegam capítulos; ignora modificadores e campos de formulário.
-- `rolagemAtual`, `agendarSalvar`, `salvarPosicao`: calculam fração de rolagem e persistem posição/última leitura.
-- `guardarPrefs`, `aplicarTema`, `mudarTamanho`, `estilizar`, `css`, `montarDocumento`: salvam/aplicam tema e fonte; tamanho limitado entre 80% e 200%; CSS do conteúdo é gerado a partir dos tokens de tema do leitor.
-- Dependências fortes de `index.html`, `Biblioteca`, `Api`, `Epub`, `Anot`, `Notas`, `Zip` indiretamente e IDs DOM. Alterações no ciclo de abertura/capítulo precisam considerar salvamento de posição e concorrência assíncrona.
+#### `js/biblioteca.js`
+- `Biblioteca`: IndexedDB `planoEstudos.leitor` v1; stores `livros` (metadados) e `arquivos` (`{id, blob}`), ambos `keyPath:'id'`.
+- `banco()` (lazy), `transacao(lojas, modo, acao)`, `listar()` (por `lidoEm` desc), `obter(id)`, `arquivo(id)` → Blob, `salvar(meta, blob)`, `atualizar(id, mudancas|fn(meta))` (get+put na mesma transação), `salvarArquivo(id, blob)`, `remover(id)`.
+- Sem rotina de migração (apenas `onupgradeneeded` da v1).
 
 #### `js/anotacoes.js`
-- Objeto `Anot`, responsável pelo modelo e persistência de anotações dentro do EPUB.
-- `ARQ = 'META-INF/anotacoes.json'`; cores permitidas na interface: amarelo, verde, azul e rosa.
-- `mesclar(a,b)`: une listas por `id`, mantendo o item com `mod` mais recente; exclusões são tombstones via `apagado`.
-- `igual(a,b)`: compara conjuntos por pares `id:mod` ordenados.
-- `nos(raiz)`: percorre nós de texto, excluindo ancestrais de script/style/iframe/object/audio/video/form.
-- `localizar(texto,g)`: usa posição inicial/final salva; se texto mudou, procura ocorrência exata mais próxima, favorecendo prefixo `antes`.
-- `pintar(raiz,g)`: encontra intervalo e envolve nós de texto com `<mark data-plano data-id data-cor>`; adiciona título/data-nota se houver nota.
-- `limpar(raiz)`: remove marcas do projeto e normaliza nós.
-- `ler(buffer)`: abre ZIP, lê JSON de anotações se existir, valida minimamente `id` string e `mod` number; retorna array vazio em erro.
-- `gravar(blob,itens)`: grava JSON versionado (`versao:1`) e atualiza XHTML dos capítulos com grifos ativos; se capítulo não existir ou XML não puder ser parseado, preserva anotações no JSON sem marcação XHTML.
-- Depende de `Zip` e APIs XML/DOM. O formato do JSON é um contrato interno compartilhado com `Notas`.
+- `Anot.ARQ='META-INF/anotacoes.json'`; `Anot.CORES` {amarelo,verde,azul,rosa}.
+- `mesclar(a,b)`: por `id`, vence o de maior `mod`. `igual(a,b)`: compara conjuntos `id:mod`.
+- `nos(raiz)`: nós de texto do corpo (exclui script/style/iframe/object/audio/video/form). `localizar(texto,g)`: usa `inicio/fim` se o trecho bate; senão procura ocorrências de `g.texto` e escolhe a mais próxima de `g.inicio`, priorizando as que têm `g.antes` como prefixo. `pintar(raiz,g)`: envolve nós em `<mark data-plano data-id data-cor [data-nota title]>` (`createElementNS` XHTML; ignora nós cujo pai é table/tbody/thead/tr/ul/ol); `limpar(raiz)`.
+- `ler(buffer)` → itens válidos (`id` string, `mod` number) ou `[]`. `gravar(blob, itens)` → novo Blob: grava `{versao:1, itens}` em `META-INF/anotacoes.json` e **reescreve cada capítulo XHTML** que tenha grifos (limpa marcas antigas, pinta os não apagados, serializa); capítulo ausente ou XML inválido fica só no JSON.
+
+#### `js/leitor.js`
+- `PREFS_LEITOR='planoEstudos.leitor'` (`{tamanho:110, tema:'auto'}`). Objeto `Leitor` com estado `livro, arquivosDrive, id, indice, token, pendente, timer, prefs`.
+- Telas: `iniciar`, `abrirTela`, `fecharTela`, `mostrarBiblioteca` (salva posição, limpa iframe, redesenha, **dispara `sincronizarDrive({silencioso:true})` e `Notas.retomar()`**), `mensagem`.
+- Biblioteca: `cartaoLivro`, `cartaoDrive`, `statusDrive`, `sincronizarDrive` (exige API), `desenharBiblioteca` (cartões **locais + remotos concatenados, sem deduplicar**), `abrirDoDrive` (baixa base64 → Blob → `Epub.abrir`; id `drive:<id>`; mescla anotações locais+remotas; salva cache), `enviarParaDrive` (valida .epub, abre para validar, base64, `Api.enviarEpub`), `abrirDaBiblioteca`, `abrirArquivo` (id local `nome:size:lastModified`; mescla anotações do arquivo; se IndexedDB falhar, lê mesmo assim e avisa).
+- Leitura: `comecar` (salva posição do livro anterior, monta sumário, `Notas.abrir`, `irPara`, `Notas.sincronizar`), `irPara(i,{rolagem,fragmento,grifo})` (usa `token` para descartar capítulos obsoletos; salva posição ao trocar), `atualizarBarra`, `alternarSumario`, `aoCarregar` (listeners no documento do iframe: clique em links internos/externos, clique em `mark[data-plano]` abre edição, teclado, drag-and-drop, scroll; chama `Notas.ligar`; aplica grifo/fragmento/rolagem pendentes), `seguirLink`, `tecla` (Esc: fecha sumário → biblioteca → tela; setas ←/→ trocam capítulo).
+- Posição: `rolagemAtual()` (fração 0–1), `agendarSalvar()` (debounce 500 ms), `salvarPosicao()`.
+- Aparência: `guardarPrefs`, `aplicarTema` (`data-tema` em `#leitor`), `mudarTamanho(±10, 80–200 %)`, `estilizar`, `css()` (CSS do iframe gerado a partir dos tokens computados de `#leitor`), `montarDocumento(html)` (`<article>` + `<style id="estilo-leitor">`).
+- Executa `Leitor.iniciar()` no final do arquivo.
 
 #### `js/notas.js`
-- Objeto `Notas`, responsável pela interface de anotações e sincronização.
-- Estado: `itens`, seleção atual, item em edição, fila serial de sincronização e timers por ID.
-- `iniciar()`: conecta botões de marcador, notas, cores de grifo, edição, exclusão, download de EPUB, envio ao Drive e evento `online`.
-- `abrir(livro,id)`: carrega metadados IndexedDB, obtém anotações, oculta painel/barra e configura botão de salvar no Drive conforme `driveId`.
-- `novo(dados)`: cria ID UUID e associa capítulo atual.
-- `marcadorAqui()`: cria marcador com capítulo, fração de rolagem e trecho textual próximo (até 100 caracteres).
-- `marcar()`: alterna marcador próximo (tolerância de 0,02 na fração de rolagem).
-- `ligar(doc)` e `lerSelecao(doc)`: observam seleção textual com debounce de 250 ms e calculam offsets, texto selecionado e contexto anterior.
-- `grifar(cor,comNota)`: cria grifo, limpa seleção e opcionalmente abre diálogo de nota.
-- `editar(item)` e `fecharNota(excluir)`: preenchem e fecham diálogo, salvando nota/cor ou tombstone de exclusão.
-- `mudar(item)`: mescla estado em memória, redesenha e grava anotações/flag `pendente` no IndexedDB; agenda sincronização.
-- `pintar()`: limpa e redesenha grifos ativos do capítulo atual.
-- `listar()`: ordena anotações por capítulo e offset e monta lista navegável.
-- `agendar(id)`: agenda sincronização em 4 segundos.
-- `sincronizar(id)`: serializa operações em `fila`, baixa EPUB remoto, lê anotações, mescla, grava e envia ao Drive se a mesclagem divergir, atualiza cache local e metadados; falhas são absorvidas e apresentadas no status quando livro atual.
-- `retomar()`: ao voltar online, sincroniza registros pendentes com `driveId`.
-- `comAnotacoes()`: lê Blob local e aplica anotações; erro se arquivo ausente.
-- `nomeArquivo()`: deriva nome do título, removendo caracteres inválidos para nome de arquivo.
-- `baixar()`: gera URL temporária e dispara download do EPUB com anotações.
-- `enviar()`: envia cópia anotada ao Drive, identifica ID remoto (resposta ou listagem por nome/data), grava registro local com ID `drive:...`, remove registro anterior e agenda sincronização.
-- Atenção: `Notas.iniciar()` é executado no fim do próprio arquivo. O script depende de `Leitor` já declarado? O objeto `Leitor` é declarado no script anterior; os métodos só acessam seu estado quando chamados.
+- `Notas`: estado `itens, selecao, editando, fila, timers`. `iniciar` (liga botões + evento `online` → `retomar`).
+- `abrir(livro,id)` carrega `meta.anotacoes`; esconde `btnSalvarDrive` se `meta.driveId`; mensagem "Salvo só neste navegador…" para locais.
+- Criação: `novo(dados)` (`id=crypto.randomUUID()`, `capitulo=Leitor.livro.caminho(indice)`, `nota:''`, `cor:'amarelo'`, `mod:Date.now()`), `marcadorAqui()`, `marcar()` (alterna marcador a ±0,02 de rolagem no mesmo capítulo), `grifar(cor, comNota)`, `editar`, `fecharNota(excluir)` (exclusão = `apagado:true`).
+- Seleção: `ligar(doc)` (por capítulo; `selectionchange` com debounce 250 ms) e `lerSelecao(doc)` (calcula `inicio/fim/texto/antes` sobre o texto concatenado de `Anot.nos(article)`).
+- Persistência/render: `mudar(item)` (mescla em memória, `pintar`, `listar`, `Biblioteca.atualizar` com `pendente:true`, `agendar`), `pintar`, `listar` (ordenadas por capítulo e `inicio`).
+- Drive: `agendar(id)` (4 s), `sincronizar(id)` (fila serial; ver 3.6; erros engolidos, só mostra status se o livro está aberto), `retomar()` (sincroniza registros `pendente && driveId`).
+- Arquivo: `comAnotacoes()`, `nomeArquivo()` (título sem `\/:*?"<>|`), `baixar()` (download), `enviar()` (**cria novo arquivo** no Drive via `Api.enviarEpub`; descobre o id por `r.id||r.fileId` ou por listagem por nome mais recente; migra o registro local para `drive:<id>` e apaga o antigo).
+- Executa `Notas.iniciar()` no final.
 
-### 5.3 CSS
+#### `js/gerenciador-prompts.js` (IIFE, só `prompts.html`)
+- Reimplementa localmente: leitura/gravação de overrides (`planoEstudos.prompts.v1`), `slug`, carga do manifest (`fetch`).
+- Estado: `base`, `itens`, `selecionado`, `dirty`. Funções: `desenharLista`, `selecionar` (confirma se há alterações), `marcarAlteracao`, `salvarAtual` (exige nome e template), `restaurar` (remove override; **só para prompts que existem em `base`**, senão retorna sem aviso), `duplicar` (id `slug(nome-copia)-xxxx`), `exportar` (`{schema:'plano-estudos-prompts', version:1, prompts: itens}` → `prompts-plano-de-estudos.json`), `importar(file)` (aceita array ou objeto; valida `schema`; exige `id`,`name`,`template:string`; grava **todos** como override), `iniciar`, `btnNovo` (usa `prompt()` do navegador).
 
-A folha ativa é `css/main.css`, que importa os arquivos abaixo. Os estilos são organizados por função; não há CSS-in-JS nem pré-processador identificado.
+### 5.3 Dados e prompts (JSON)
 
-#### Base
-- `css/base/tokens.css`: variáveis globais de cor, tipografia, espaçamento, largura, raios, sombras e transições; inclui substituição para `prefers-color-scheme: dark`.
-- `css/base/reset.css`: box-sizing, margens/listas padrão, `[hidden]`, foco, bloqueio de rolagem com diálogo e redução de movimento.
-- `css/base/typography.css`: fonte e hierarquia tipográfica de corpo/títulos.
+- `prompts/manifest.json`: `{version:1, prompts:[{id,name,description,file}, …]}` — lista `mapa-estudos` e `geracao-aulas`. Adicionar um prompt-base = novo JSON + entrada no manifest.
+- `prompts/mapa-estudos.json`: `template` com `{{materia}}`. Exige a IA responder com "MÓDULO N — Título" (máx. 18), tópicos numerados, linhas com "Onde cai: ENEM/Concurso/Ambos", "Ponto de checagem" e "Verificação de cobertura"; usa "CONTINUA NO MÓDULO X". **É um contrato com `parser.js`.**
+- `prompts/geracao-aulas.json`: `template` com `{{numero}}`, `{{materia}}`, `{{nome_arquivo}}`, `{{modulo}}`. Pede um EPUB 3 (estrutura de arquivos especificada, `<h1>` por capítulo, `<h2>` por seção, SVG embutido, sem JS/recursos externos) — compatível com o que `epub.js` consegue ler.
 
-#### Layout
-- `css/layout/page.css`: fundo pautado, `.container`, grid do `main` e responsividade.
-- `css/layout/header.css`: cabeçalho, marca, ações e comportamento em telas pequenas.
+### 5.4 CSS (folha ativa: `css/main.css` → `@import` em ordem)
 
-#### Componentes
-- `css/components/icons.css`: sprite SVG e dimensões/traços dos ícones.
-- `css/components/buttons.css`: estilo-base e variações de botões (`primario`, `perigo`, `btn-icone`, `pequeno`, `grande`).
-- `css/components/forms.css`: campos, inputs, selects, textarea, checkbox e foco.
-- `css/components/badges.css`: selos e chips, inclusive prioridade/status.
-- `css/components/alert.css`: avisos, mensagens, erros, sucesso e bloco de nota.
-- `css/components/progress.css`: aparência de `<progress>`.
-- `css/components/accordion.css`: painel `<details>` e `<summary>`.
-- `css/components/dialog.css`: diálogos, cabeçalho/corpo/rodapé, backdrop, animação e layout mobile.
+| Arquivo | Função |
+|---|---|
+| `main.css` | Só `@import`: base → layout → components → sections (**não importa** `prompts.css`, que é linkado direto por `prompts.html`; não importa `style.css`) |
+| `base/tokens.css` | Variáveis (cores, prioridades, fontes, espaçamentos, raios, sombras) + sobrescrita `prefers-color-scheme: dark` |
+| `base/reset.css`, `typography.css` | Reset, `[hidden]{display:none!important}`, foco, bloqueio de rolagem com `dialog[open]`, tipografia |
+| `layout/page.css`, `header.css` | Fundo pautado, `.container`, `main.container`, cabeçalho `.topo`, `.marca` |
+| `components/*` | `icons` (`.sprite`,`.icone`), `buttons` (`button`, `.primario`, `.perigo`, `.btn-icone`, `.pequeno`, `.grande`, `.botao-link`), `forms` (`.campo`, `.rotulo`, `.check`), `badges` (`.selo`, `.chip`), `alert` (`.aviso`, `.mensagem`, `.erro`, `.nota`, `[data-tipo=erro|sucesso]`), `progress`, `accordion` (`.painel`), `dialog` (`.dialogo*`, bottom-sheet no mobile) |
+| `sections/resumo|filtros|lista` | Estatísticas, filtros responsivos, `.cartao` (cor por `data-prioridade`, `data-completo`) |
+| `sections/modal-materia|modal-importar` | Formulário de matéria (`.campos`, `.gerar*`, `.modulos`, `.modulo`) e passos numerados da importação (`.passos`, `.passo`) |
+| `sections/leitor.css` | Leitor em tela cheia (`position:fixed; z-index:20`), temas `[data-tema=claro|escuro|sepia]` (redefinem os mesmos tokens), barras, sumário (`.sumario`, `--nivel`), biblioteca (`.livro*`, `.soltar`), anotações (`.barra-grifo`, `.anotacao`, `.sumario--notas`). Seu comentário avisa que as cores do livro saem destes tokens via `Leitor.css()` |
+| `sections/prompts.css` | Estilos do gerenciador; redefine `.selo` (verde) **apenas** em `prompts.html` |
+| `style.css` | CSS monolítico antigo. **Nenhum HTML/JS/CSS o referencia** (verificado por busca) |
 
-#### Seções
-- `css/sections/resumo.css`: cartões estatísticos do resumo.
-- `css/sections/filtros.css`: busca e filtros responsivos.
-- `css/sections/lista.css`: cartões de matérias, prioridade e estado completo.
-- `css/sections/modal-materia.css`: formulário, geração de aula e módulos.
-- `css/sections/modal-importar.css`: etapas do fluxo de importação.
-- `css/sections/leitor.css`: leitor em tela cheia, temas claro/escuro/sépia, barras, sumário, biblioteca, cards de livros e estilos da área de anotações. O CSS dessa seção fornece tokens usados por `Leitor.css()`.
+Classes usadas em HTML/JS **sem regra CSS**: `livro--drive`, `pagina-prompts` (inócuas hoje).
+
+---
 
 ## 6. Fluxos principais do sistema
 
-### 6.1 CRUD de matérias
-- Leitura: `Api.listar()` → `materias` → `UI.resumo()`/`filtrar()` → cartões.
-- Criação: formulário dinâmico `UI.formulario(null)` → validação no `app.js` → `Api.criar(dados)`.
-- Edição: cartão → `abrir(item)` → formulário → `Api.atualizar(nomeAnterior,dados)`.
-- Exclusão: confirmação → `Api.remover(nome)`.
-- Atualização pós-ação: `carregar()` refaz a listagem.
+1. **CRUD de matérias** — seção 3.3. Chave de atualização/remoção é o **nome** da matéria (`Api.atualizar(nomeAntigo, dados)`).
+2. **Marcar progresso** — checkbox "Concluído" por módulo (só persiste ao salvar o formulário). Se o módulo marcado é o "tópico atual", o seletor avança para o próximo preenchido e pendente. **Não há transição automática de `Status`.**
+3. **Gerar aula (EPUB)** — botão no formulário → copia prompt → o usuário usa uma IA externa que cria o `.epub` → abre em "Ler EPUB" (local ou via Drive).
+4. **Importar mapa** — seção 3.4.
+5. **Ler EPUB** — seção 3.5. Teclas: ←/→ capítulos; Esc volta (sumário → biblioteca → plano).
+6. **Anotar e sincronizar** — seção 3.6. Marcadores: botão com ícone de marcador na barra do leitor (alterna). Grifos: selecionar texto → barra de cores (amarelo/verde/azul/rosa) ou "Grifar com nota". Clique em grifo abre edição.
+7. **Gerenciar prompts** — `prompts.html`: carrega base + overrides, edita, salva em `localStorage`, exporta/importa JSON.
 
-### 6.2 Modelo de matéria (inferido dos campos efetivamente usados)
-- `Matéria`: nome, obrigatório no frontend.
-- `MÓDULO 1` a `MÓDULO 18`: texto de conteúdo de cada módulo.
-- `CONCLUÍDO 1` a `CONCLUÍDO 18`: valores tratados como boolean/string boolean.
-- `Tópico atual`: número do módulo selecionado, armazenado como valor de formulário.
-- `Prova`: `ENEM`, `Ambos`, `Concurso`.
-- `Prioridade`: `Alta`, `Média`, `Baixa`.
-- `Status`: `Não iniciado`, `Estudando`.
-- Não há esquema de planilha no repositório; tipos efetivos no Sheets não confirmados.
+---
 
-### 6.3 Regras de progresso
-- Total de módulos: número de campos `MÓDULO N` com texto não vazio.
-- Concluídos: número de checkboxes cujo valor passa em `marcado`.
-- O status `Estudando` e prioridade `Alta` são usados em resumos/filtros, mas não há transição automática de status identificada ao marcar um módulo.
-- Marcar o tópico atual como concluído seleciona o próximo módulo posterior que tenha texto e não esteja concluído.
-- O botão “Estudar agora” seleciona o módulo e rola a tela até a área de geração da aula.
+## 7. Regras de negócio (implementadas)
 
-### 6.4 Regras do parser/importação
-- Só módulos de 1 a 18 são aceitos.
-- Cada texto de módulo deve ter no máximo 50.000 caracteres.
-- O parser reconhece cabeçalho `MÓDULO N` isolado em uma linha, com variações de Markdown e separadores.
-- O parser interrompe ao encontrar “Verificação de cobertura” ou “Continua no módulo”.
-- Na importação de uma matéria existente, os módulos não recebidos são preservados.
-- Para matéria nova, os módulos concluídos são inicializados como `false`; prioridade `Média`, status `Não iniciado`.
-- A prova é derivada de ocorrências `Onde cai: ...` encontradas no conteúdo quando a regex reconhece valores.
-- A importação exige confirmação antes de persistir.
+**Matérias / formulário**
+- Nome obrigatório e único (case-insensitive) — validado **só no frontend**.
+- Máx. 18 módulos (`MÓDULO 1..18`). Só módulos com texto aparecem no formulário; os demais não são enviados no `atualizar` (o app assume que o backend preserva o que não vier — **não confirmado**).
+- Progresso = (`CONCLUÍDO n` verdadeiros) / (módulos com texto). Cartão fica "completo" quando todos concluídos.
+- Busca: nome + 18 módulos. Filtros: Prova/Prioridade/Status por igualdade exata, combinados (AND).
+- Resumo conta apenas `Estudando`, `Não iniciado` e `Prioridade Alta` (`Status` só admite 2 valores no `ENUMS`).
 
-### 6.5 Dados de leitura e anotações
-- Metadados locais e Blobs são separados em dois object stores IndexedDB.
-- ID de livro local: combinação de nome, tamanho e `lastModified`; ID remoto local: `drive:` + ID do arquivo Drive.
-- Posição: índice do capítulo e fração de rolagem.
-- Anotação: ID, tipo (`marcador` ou `grifo`), caminho do capítulo, texto, nota, cor, modificação e campos de localização (offsets/rolagem/contexto).
-- Exclusão de anotação não remove imediatamente o registro: marca `apagado`, permitindo mesclagem.
-- A resolução de conflito é “última modificação vence” comparando `mod` (timestamp).
-- Os dados são incorporados no próprio EPUB para permitir transporte/download.
+**Importação de mapa** (`parser.js` + `importar.js`)
+- Cabeçalho reconhecido: linha **inteira** `MÓDULO N` com título opcional **após** `—`, `–`, `:` ou `-` (aceita `#`, `**`, acentuação `MÓDULO/MODULO`). **Verificado:** `MÓDULO 3 Sem traço` (sem separador) **não** é cabeçalho e o texto é absorvido pelo módulo anterior.
+- Captura termina em "Verificação de cobertura" / "Continua no módulo".
+- N entre 1 e 18; cada módulo ≤ 50.000 caracteres.
+- Matéria existente → atualiza só os módulos recebidos; mantém os demais; define `Tópico atual` só se vazio; **recalcula `Prova`** se houver "Onde cai:" (sobrescreve o valor atual). Matéria nova → `Prioridade='Média'`, `Status='Não iniciado'`, conclusões `false`.
+- Sempre há `confirm()` antes de gravar.
 
-## 7. Regras de negócio
+**Leitor / anotações**
+- IDs de livro: local `nome:tamanho:lastModified`; Drive `drive:<fileId>`.
+- Posição: `{indice, rolagem(0–1)}`; salva com debounce de 500 ms e ao trocar capítulo/tela.
+- Mesclagem de anotações: **última modificação (`mod`) por `id` vence**; exclusão = tombstone `apagado:true` (não remover fisicamente).
+- Marcador alterna se já existe um a < 0,02 de rolagem no mesmo capítulo.
+- Fonte 80–200 % (passo 10); temas `auto|claro|escuro|sepia`.
+- Sincronização Drive: automática 4 s após cada mudança, ao ficar `online`, ao abrir o livro (`Leitor.comecar`) e ao voltar à biblioteca; livros locais só após "Salvar no Drive".
 
-1. Uma matéria não pode ter nome vazio no frontend.
-2. O frontend impede nomes duplicados sem diferenciar maiúsculas/minúsculas ao criar/renomear.
-3. Existem no máximo 18 campos de módulo.
-4. Os valores de enumeração são os definidos em `config.js`.
-5. A busca considera nome da matéria e conteúdo dos módulos, não os demais campos.
-6. Os filtros são combinados (AND) e usam igualdade exata.
-7. Progresso usa módulos com conteúdo como denominador; campos vazios não contam.
-8. O campo de tópico atual é atualizado para o próximo módulo pendente apenas quando o checkbox marcado corresponde ao atual.
-9. Importação de resposta de IA atualiza/cria matéria; módulos ausentes permanecem como estavam em uma matéria existente.
-10. A geração de mapa/aula é mediada manualmente por copiar/colar prompts; não existe integração direta com provedor de IA.
-11. Abertura de EPUB valida a leitura da estrutura ZIP/OPF/spine pelo parser; não há validação formal completa de conformidade EPUB.
-12. Marcadores/grifos/notas são persistidos localmente e serializados no EPUB; sincronização Drive requer configuração da API.
-13. O frontend não apresenta autenticação de usuário própria. A proteção observada para API é um token enviado no corpo da requisição; a validação do token no backend não está disponível para inspeção.
+**Prompts**
+- Override local (`localStorage`) tem prioridade sobre o JSON-base; variáveis `{{x}}` desconhecidas ficam literais.
+
+**Autenticação/autorização:** o frontend não tem login. A única proteção é o **token** enviado no corpo do POST; sua validação ocorre no Apps Script (ausente do ZIP).
+
+---
 
 ## 8. Modelos, tabelas, coleções e estruturas de dados
 
-### 8.1 Google Sheets (contrato do cliente)
-- Uma linha/registro por matéria é sugerida pelo uso de `Matéria` como chave de `atualizar`/`remover`, mas o formato real não está confirmado sem Apps Script.
-- Colunas/nomes conhecidos estão em `CAMPOS` e `ENUMS`.
-- O cliente espera `Api.listar()` retornar array de objetos com propriedades correspondentes aos nomes de coluna.
-- O cliente não define ID imutável para matéria; atualização/exclusão usam o nome da matéria.
+### 8.1 Registro de matéria (linha da planilha — contrato do cliente)
+Colunas usadas: `Matéria` (chave), `Prova`, `Prioridade`, `Status`, `Tópico atual`, `MÓDULO 1…18` (texto), `CONCLUÍDO 1…18` (booleano ou string "true"/"false", lido via `marcado()`). Nome/estrutura real da planilha/aba **não confirmados**. Observação de tipos: `Tópico atual` chega ao backend como **número** (via `montarDados`) ou **string** (via `FormData` do formulário).
 
-### 8.2 IndexedDB
-- Banco: `planoEstudos.leitor`, versão 1.
-- Store `livros`, chave `id`: metadados, como `titulo`, `autor`, `total`, `posicao`, `anotacoes`, `driveId`, `origem`, `pendente`, `lidoEm`, `adicionadoEm`.
-- Store `arquivos`, chave `id`: `{id, blob}`.
-- O formato exato de metadados é construído no leitor; não há tipagem formal.
+### 8.2 IndexedDB `planoEstudos.leitor` v1
+- `livros` (meta): `id`, `titulo`, `autor`, `total`, `adicionadoEm`, `lidoEm`, `posicao:{indice,rolagem}`, `anotacoes:[…]`; para livros do Drive também `driveId`, `origem:'drive'`; `pendente` (booleano, definido por `Notas.mudar`/`sincronizar`).
+- `arquivos`: `{id, blob}`.
 
-### 8.3 Anotações no EPUB
-- Arquivo `META-INF/anotacoes.json`.
-- JSON gravado como `{ "versao": 1, "itens": [...] }`.
-- Grifos também podem ser gravados nos documentos XHTML como `<mark data-plano data-id data-cor>`.
-- Campos reconhecidos pelo código incluem `id`, `mod`, `tipo`, `capitulo`, `nota`, `cor`, `apagado`, `texto`, `inicio`, `fim`, `antes`, `rolagem`.
-- Não há esquema de validação completo ou migração de versões.
+### 8.3 Item de anotação (`anotacoes.json` → `{versao:1, itens:[…]}`)
+Comuns: `id` (UUID), `tipo` (`'grifo'|'marcador'`), `capitulo` (caminho do XHTML no EPUB), `nota`, `cor`, `mod` (ms), `apagado?`. Grifo: `texto`, `inicio`, `fim`, `antes` (≤30 chars de contexto). Marcador: `rolagem` (0–1), `texto` (≤100 chars). O campo transitório `novo` nunca é persistido. Grifos também viram `<mark data-plano data-id data-cor [data-nota] style="background-color:…">` no XHTML ao gravar.
+
+### 8.4 `localStorage`
+| Chave | Conteúdo |
+|---|---|
+| `planoEstudos.api` | `{url, token}` |
+| `planoEstudos.leitor` | `{tamanho, tema}` |
+| `planoEstudos.prompts.v1` | `{ [id]: {id,name,description,template,file?} }` |
+
+### 8.5 Prompt JSON
+`{id, name, description, file, template}`; manifest `{version, prompts[]}`; export do gerenciador `{schema:'plano-estudos-prompts', version:1, prompts[]}`.
+
+---
 
 ## 9. APIs e integrações
 
-### 9.1 API Web do Google Apps Script
-- URL e token configurados pelo usuário no diálogo; armazenados no `localStorage` sob `planoEstudos.api`.
-- Requisição: `POST`, `Content-Type: text/plain;charset=utf-8`, corpo JSON `{token, action, ...extra}`.
-- Resposta presumida: `{ok:true,data:...}`; erro: `{ok:false,error:...}`.
-- Ações enviadas pelo cliente:
-  - `listar`
-  - `criar` com `dados`
-  - `atualizar` com `materia` e `dados`
-  - `remover` com `materia`
-  - `epub_listar`
-  - `epub_enviar` com `nome`, `mimeType`, `base64`
-  - `epub_atualizar` com `fileId`, `base64`
-  - `epub_baixar` com `fileId`
-- O servidor e suas regras não estão incluídos. Métodos HTTP, autorização real, validação de token, limites, tratamento de duplicidade e formatos de erro além do que o cliente presume precisam ser confirmados no Apps Script implantado.
+### 9.1 Google Apps Script (contrato **inferido do cliente**)
+- `POST <url /exec>`, `Content-Type: text/plain;charset=utf-8`, corpo `{token, action, …}`. Resposta esperada `{ok:true, data}` ou `{ok:false, error}`.
 
-### 9.2 Google Drive
-- O cliente usa as ações EPUB do Apps Script para listar, enviar, baixar e atualizar EPUBs.
-- Listagem remota espera objetos com `id`, `name` e possivelmente `modifiedTime`.
-- Download espera `{base64}`.
-- Upload pode retornar `id` ou `fileId`; no fluxo de notas, se não vier, o cliente procura pelo nome e escolhe o mais recente.
-- Não há SDK do Google Drive no frontend; toda integração é intermediada pela API configurada.
+| `action` | Campos extras | `data` esperado pelo cliente |
+|---|---|---|
+| `listar` | — | array de objetos com as colunas de `CAMPOS`/`ENUMS` |
+| `criar` | `dados` | (ignorado) |
+| `atualizar` | `materia`, `dados` | (ignorado) |
+| `remover` | `materia` | (ignorado) |
+| `epub_listar` | — | array `{id, name, modifiedTime?}` |
+| `epub_enviar` | `nome`, `mimeType`, `base64` | `{id}` ou `{fileId}` (opcional; senão o cliente lista por nome) |
+| `epub_atualizar` | `fileId`, `base64` | (ignorado) |
+| `epub_baixar` | `fileId` | `{base64}` |
 
-### 9.3 Google Fonts
-- `index.html` carrega fontes remotas Google Fonts. A interface mantém famílias de fallback no CSS.
-- A disponibilidade offline e a política de privacidade/rede não foram verificadas.
+- Não confirmado: validação do token, tratamento de duplicidade, limites de tamanho do payload base64, semântica de `atualizar` para campos ausentes, nome/aba da planilha, pasta do Drive.
+
+### 9.2 Google Fonts
+`index.html` e `prompts.html` carregam fontes remotas; o CSS tem fallback `system-ui`.
+
+### 9.3 IA
+Nenhuma chamada a provedor de IA. O fluxo é copiar/colar manual.
+
+---
 
 ## 10. Configurações e dependências
 
-- Não há `package.json`, lockfile, configuração de bundler ou dependências npm.
-- Requisitos de navegador observáveis: JavaScript moderno (optional chaining, nullish assignment, async/await, `String.replaceAll` não foi identificado), IndexedDB, `crypto.randomUUID`, Clipboard API (com fallback legado), File/Blob, `DecompressionStream` com `deflate-raw`, DOMParser, XMLSerializer, `fetch`, `localStorage`, `URL.createObjectURL`, `<dialog>`, `iframe.srcdoc` e eventos de drag-and-drop.
-- `DecompressionStream('deflate-raw')` pode variar entre navegadores/versões; não há fallback implementado.
-- Configuração API persistida em `localStorage`: `planoEstudos.api` com `url` e `token`.
-- Preferências do leitor em `localStorage`: `planoEstudos.leitor` com `tamanho` e `tema`.
-- Personalizações dos prompts em `localStorage`: `planoEstudos.prompts.v1`; os padrões ficam em `prompts/*.json`.
-- Tema do leitor: `auto`, `claro`, `escuro`, `sepia`; tamanho da fonte limitado entre 80% e 200%, incremento/decremento de 10%.
-- CSS principal: `css/main.css`; `css/style.css` não está referenciado na página principal.
-- A aplicação deve ser servida por HTTP (localhost ou hospedagem), pois os prompts são carregados via `fetch` de `prompts/`; abrir `index.html` diretamente por `file://` não atende a esse carregamento. O README documenta `python -m http.server 8000`.
+- **Sem dependências npm**, sem build. Servir a pasta por **HTTP** (`python -m http.server 8000`, conforme `docs/README.md`): `prompts/*.json` são lidos por `fetch`, que não funciona de forma confiável em `file://`.
+- Configuração do usuário (URL do `/exec` + token) feita no diálogo "Configurar API" e guardada no navegador.
+- Requisitos de navegador: `<dialog>`, IndexedDB, `DecompressionStream('deflate-raw')` (sem fallback), `crypto.randomUUID`, `:has()`, `color-mix()`, `??=`, optional chaining. Sem matriz de compatibilidade documentada.
+- Constantes ajustáveis: `LIMITE_CELULA` (parser.js), debounces (`500 ms` posição, `250 ms` seleção, `4000 ms` sync), tamanho de fonte 80–200, `data-tema`.
+
+---
 
 ## 11. Pontos críticos e cuidados para manutenção
 
-1. **Ordem dos scripts:** scripts são globais e dependem da ordem no fim de `index.html`. Reordenar pode gerar `ReferenceError` ou inicialização prematura.
-2. **Contrato da planilha:** `CAMPOS` define nomes de colunas usados em várias áreas. Alterar exige compatibilidade com a planilha e backend Apps Script.
-3. **Backend ausente:** não modificar suposições sobre `action`, payload, token ou resposta sem obter o código Apps Script ou documentação atual do endpoint.
-4. **Token em localStorage:** token é armazenado em texto acessível ao JavaScript da origem. Avaliar risco XSS e política de acesso; não inserir logs ou expor o valor.
-5. **Chave por nome:** atualização/exclusão usam nome da matéria, e não ID estável. Renomeações/duplicidades e concorrência devem ser avaliadas no backend.
-6. **Sanitização EPUB:** `Epub.capitulo()` remove scripts e atributos de evento, mas qualquer mudança no tratamento de HTML/XHTML deve ser revisada como superfície de segurança. O iframe sandbox não permite scripts, mas permite same-origin.
-7. **ZIP simplificado:** `Zip` não é uma biblioteca ZIP geral. Mudanças no gravador podem invalidar EPUBs; validar `mimetype` como primeira entrada e sem compressão, diretório central, CRC, flags e compatibilidade com leitores reais.
-8. **Conformidade EPUB:** parser tolera XML inválido em um caso específico, usa `spine` e navegação; não há validador EPUB oficial integrado.
-9. **Sincronização concorrente:** `Notas.sincronizar` serializa chamadas em `fila` e faz merge por timestamp; mudanças na política de merge podem causar perda de anotação entre dispositivos.
-10. **Tombstones:** não remover fisicamente itens apagados sem rever sincronização, pois `apagado` é necessário para propagar exclusões.
-11. **ID de arquivo local:** nome+tamanho+lastModified pode colidir para arquivos distintos ou mudar após cópia/edição. Rever antes de mudar identificação.
-12. **IndexedDB:** versão fixa 1; alteração de stores/estrutura exige migração `onupgradeneeded` e estratégia para dados existentes.
-13. **Persistência de posição:** posição é fração de rolagem, não offset semântico; alteração de layout/conteúdo pode mudar a localização restaurada.
-14. **Referências DOM:** `ui.js`, `app.js`, `leitor.js`, `notas.js` acessam muitos IDs diretamente. Alterações em `index.html` devem buscar referências por ID no JS.
-15. **CSS ativo:** a árvore `css/main.css` é efetiva. Não assumir que `css/style.css` controla a página.
-16. **Parser de módulos:** cabeçalhos e marcadores de término são convenções textuais; mudanças no prompt de IA devem permanecer compatíveis com `separarModulos`.
-17. **Limite de célula:** limite 50.000 está codificado no cliente e atribuído ao Google Sheets; validar com a API/planilha antes de alterá-lo.
-18. **Sem testes automatizados:** não há testes no ZIP. Alterações precisam de validação manual ou criação de testes apropriados.
-19. **Dependências de navegador:** APIs como `DecompressionStream` e `crypto.randomUUID` podem restringir navegadores suportados; não há matriz de compatibilidade.
-20. **Acessibilidade e responsividade:** há rótulos/ARIA e regras mobile, mas alterações de diálogos, foco, iframe e painéis devem ser testadas em teclado e telas estreitas.
+1. **Escopo global compartilhado.** Todos os scripts de `index.html` compartilham o escopo global: um `const/let` de mesmo nome em dois arquivos causa `SyntaxError`. Nomes globais existentes incluem `$`, `el`, `form`, `msg`, `preparar`, `materias`, `atual`, `avisar`, `filtrar`, `abrir`, `carregar`, `executar`, `configurar`, `STORAGE_KEY`, `PREFS_LEITOR`, `LIMITE_CELULA`. `importar.js` depende das globais `materias` e `carregar` de `app.js`.
+2. **Ordem dos `<script>`** (seção 3.2). `leitor.js` e `notas.js` auto-inicializam no fim do arquivo.
+3. **IDs do HTML** são consumidos diretamente por `$('…')`. Renomear/remover exige varrer `ui.js`, `app.js`, `importar.js`, `leitor.js` e `notas.js` (os que usam `$('…')`).
+4. **`CAMPOS`/`ENUMS`** = colunas e valores da planilha. Mudar exige o Apps Script e a planilha. O parser também grava textos em `Prova/Prioridade/Status` — valores devem continuar dentro de `ENUMS`.
+5. **Contrato prompt ↔ parser:** `prompts/mapa-estudos.json` precisa continuar produzindo `MÓDULO N — Título`, "Onde cai:" e os marcadores de fim reconhecidos por `parser.js`. Editar um sem o outro quebra a importação (e o usuário pode editar o prompt em `prompts.html`).
+6. **Variáveis `{{…}}`** dos prompts são substituídas em `prompt.js`; remover uma do template não gera erro, mas deixar uma desconhecida a mantém literal.
+7. **Chave `planoEstudos.prompts.v1`** é compartilhada por `prompt.js` e `gerenciador-prompts.js` (lógica duplicada nos dois — alterar formato exige mexer em ambos).
+8. **`Zip.gravar` é artesanal.** Mudanças podem invalidar EPUBs. Mantém `mimetype` primeiro apenas porque preserva a ordem original; entradas alteradas ficam sem compressão. Validar com leitores reais (e `epubcheck`) após qualquer alteração.
+9. **Formato de anotações** (`anotacoes.json`, `<mark data-plano …>`) é contrato entre `anotacoes.js`, `notas.js`, `leitor.js` e arquivos já gravados no Drive; mudar exige compatibilidade retroativa (`versao`).
+10. **Tombstones:** não apagar fisicamente itens `apagado` sem rever a sincronização.
+11. **Offsets de grifo** são calculados sobre o texto do `<article>` do iframe (HTML parseado) e reaplicados ao XHTML no `gravar`; `localizar` tem fallback por proximidade (ver hipótese H1, seção 12).
+12. **Segurança:** token em `localStorage` (legível por JS da origem) e no corpo de cada POST; HTML do EPUB é sanitizado em `Epub.capitulo` e renderizado em `iframe sandbox="allow-same-origin"` **sem** `allow-scripts` (principal defesa). `allow-same-origin` é necessário porque o pai injeta listeners no documento do iframe — não adicionar `allow-scripts` sem rever.
+13. **Concorrência no leitor:** `Leitor.token` descarta capítulos obsoletos; `salvarPosicao` lê o estado antes do `await` (evita gravar a posição de outro livro); `Notas.fila` serializa sincronizações. Preservar esses padrões.
+14. **IndexedDB v1 sem migração:** alterar stores exige `onupgradeneeded` com migração.
+15. **Efeitos de rede implícitos:** voltar à biblioteca chama `Api.listarEpubs` (se API configurada) e `Notas.retomar`.
+16. **Sem testes automatizados.** Toda mudança precisa de validação manual no navegador.
+
+---
 
 ## 12. Limitações, dúvidas e inconsistências identificadas
 
-- O código-fonte do Google Apps Script está ausente/ignorado. Não foi possível confirmar estrutura da planilha, implantação, autenticação, permissões, endpoints reais ou regras server-side.
-- O projeto não inclui arquivo de configuração de hospedagem, instruções de instalação, dependências ou ambiente de desenvolvimento.
-- Não há testes automatizados, dados de exemplo ou evidência de testes manuais.
-- `README.md` não contém documentação útil além do título.
-- `css/style.css` parece legado/alternativo, pois não é importado pela página principal; uso externo não pode ser descartado.
-- A aplicação exige configuração manual de URL e token para os recursos de planilha/Drive; não há valores padrão no código.
-- O código assume que o serviço devolve formatos específicos. Esses contratos não foram verificados contra servidor.
-- Não foi possível confirmar o nome, a estrutura ou a quantidade de abas da planilha.
-- Não foi possível confirmar se o backend grava os campos de módulo/conclusão com os mesmos nomes e tipos.
-- Não foi executado validador EPUB, teste de navegador, teste de integração ou teste contra Google Apps Script.
-- A análise foi estática e cobre todos os arquivos textuais do ZIP; comportamento em execução e integração real permanecem não confirmados.
+**Não localizado / não confirmável**
+- Código do Apps Script, estrutura real da planilha, permissões, formato exato de resposta/erro, validação do token.
+- Qualquer execução em navegador (nenhum teste de UI foi feito).
 
-## 13. Mapa de tarefas
+**Inconsistências confirmadas no código**
+- **C1.** `separarModulos` não reconhece cabeçalho sem separador (`MÓDULO 3 Título`); o texto cai no módulo anterior (verificado em execução).
+- **C2.** `titulo` retornado por `separarModulos` nunca é usado.
+- **C3.** Importar para matéria **existente** pode sobrescrever `Prova` (derivada de todos os módulos, novos e antigos).
+- **C4.** `Tópico atual` é número no fluxo de importação e string no formulário (tipos mistos enviados à API).
+- **C5.** `Leitor.desenharBiblioteca` concatena livros locais e arquivos do Drive sem deduplicar: um livro do Drive já em cache (`drive:<id>`) aparece duas vezes (cartão local + cartão "Drive").
+- **C6.** Prompts criados/duplicados em `prompts.html` não são consumidos por nenhum fluxo (só `mapa-estudos` e `geracao-aulas`). "Restaurar padrão" em prompt sem base retorna sem mensagem.
+- **C7.** O texto de ajuda de `prompts.html` omite `{{nome_arquivo}}`, que `prompt.js` e o prompt de aulas usam; `docs/README.md` o menciona.
+- **C8.** `css/style.css` é órfão; classes `livro--drive` e `pagina-prompts` não têm regra CSS.
+- **C9.** Lógica duplicada: overrides/slug/manifest em `prompt.js` e `gerenciador-prompts.js`; conversão para base64 em `Epub.base64` e em `Leitor.enviarParaDrive` (este usa `String.fromCharCode(...spread)`).
+- **C10.** Texto do estado vazio do leitor cita "Abrir arquivo .epub", mas o botão se chama "Abrir local".
+- **C11.** `Status` só tem 2 valores e nada o altera automaticamente ao estudar/concluir.
+- **C12.** Falhas de `Notas.sincronizar` são engolidas (`.catch(()=>{})`); só aparecem no status se o livro estiver aberto.
+- **C13.** `Notas.enviar` ("Salvar no Drive") sempre cria arquivo novo via `epub_enviar`; evitar duplicidade depende do servidor (não verificado).
+- **C15.** Em `Epub.capitulo`, `<img>` com URL externa tem o `src` removido, mas `<image href="http(s)://…">` (SVG) com esquema externo é **mantido** (o laço faz `continue`). O sandbox sem scripts limita o risco, mas há possibilidade de requisição externa.
+- **C14.** `docs/Contexto_do_Projeto.md` (anterior) cita `README.md`/`.gitignore` na raiz e "37 arquivos"; este ZIP tem `docs/README.md` e não tem `.gitignore`.
 
-| Tipo de tarefa | Arquivos inicialmente relevantes | Dependências/impactos a conferir |
+**Hipóteses (não comprovadas)**
+- **H1.** O offset do grifo é medido no HTML parseado do iframe e reaplicado no XHTML parseado no `gravar`; diferenças de nós de texto (espaços em branco) poderiam deslocar a marcação, mitigado por `localizar`. Não testado.
+- **H2.** `exportar()` do gerenciador revoga a URL do Blob logo após `click()`; pode falhar em alguns navegadores. Não testado.
+- **H3.** Tamanho de payload base64 em `epub_enviar/atualizar` pode esbarrar em limites do Apps Script. Desconhecido.
+
+---
+
+## 13. Mapa de tarefas (ponto de partida — confira as dependências antes de editar)
+
+| Tipo de tarefa | Arquivos inicialmente relevantes | Dependências a verificar |
 |---|---|---|
-| Alteração visual geral | `index.html`, `css/main.css`, `css/base/*`, `css/layout/*`, `css/components/*` | IDs/classes consumidos por JS; responsividade e foco |
-| Cartões/lista/resumo | `js/ui.js`, `js/app.js`, `css/sections/lista.css`, `css/sections/resumo.css` | `CAMPOS`, `ENUMS`, cálculo de progresso |
-| Formulário de matéria/módulos | `index.html`, `js/ui.js`, `js/app.js`, `js/config.js`, `css/sections/modal-materia.css` | colunas do Sheets, checkboxes, seletor de tópico atual |
-| Regras de cadastro/duplicidade | `js/app.js`, `js/api.js`, `js/config.js` | Apps Script ausente; chave pelo nome |
-| Gerenciador de prompts | `prompts.html`, `js/gerenciador-prompts.js`, `js/prompt.js`, `prompts/*.json`, `css/sections/prompts.css` | chave `planoEstudos.prompts.v1`, variáveis `{{...}}`, importação/exportação |
-| Prompt de mapa | `js/prompt.js`, `js/importar.js`, `prompts/mapa-estudos.json` | texto gerado deve continuar compatível com parser |
-| Parser/importação de mapa | `js/parser.js`, `js/importar.js`, `js/config.js`, `js/api.js` | cabeçalhos `MÓDULO N`, limite 50.000, preservação de módulos existentes |
-| Prompt de aula EPUB | `js/prompt.js`, `js/ui.js`, `prompts/geracao-aulas.json` | botão apenas copia prompt; não produz arquivo |
-| Leitura/compatibilidade EPUB | `js/epub.js`, `js/zip.js`, `js/leitor.js` | ZIP/OPF/spine/nav, sanitização, iframe, recursos |
-| Biblioteca local | `js/biblioteca.js`, `js/leitor.js` | IndexedDB schema versão 1, IDs e Blobs |
-| Grifos e notas | `js/notas.js`, `js/anotacoes.js`, `js/leitor.js`, `index.html`, `css/sections/leitor.css` | formato `anotacoes.json`, offsets, tombstones, DOM do capítulo |
-| Sincronização Drive | `js/api.js`, `js/notas.js`, `js/leitor.js`, `js/anotacoes.js` | Apps Script ausente, base64, IDs remotos, merge |
-| Configuração/API | `index.html`, `js/app.js`, `js/api.js`, `js/config.js` | token em localStorage, CORS, contrato do Apps Script |
-| Persistência de preferências | `js/leitor.js`, `js/config.js` | chaves de localStorage e compatibilidade |
-| Correção de erro | arquivo apontado pelo erro + chamadores; frequentemente `js/app.js`, `js/api.js`, `js/leitor.js` | seguir chamadas assíncronas, erros engolidos e status UI |
-| CSS legado | `css/style.css` | verificar referências externas antes de alterar/remover |
-| Mudança de estrutura da página | `index.html`, scripts que usam `$()`, CSS da seção | IDs, ordem dos scripts, aria e foco |
+| Alteração visual geral / tema | `css/base/tokens.css`, `css/components/*`, `css/layout/*` | Tokens também usados por `Leitor.css()` e redefinidos em `leitor.css` (temas) |
+| Cartões, resumo, filtros | `js/ui.js` (`UI.cartao/resumo`), `js/app.js` (`filtrar`), `css/sections/lista.css|resumo.css|filtros.css` | `CAMPOS`, `ENUMS`, `data-prioridade`, `data-completo` |
+| Formulário de matéria / módulos | `js/ui.js` (`UI.formulario/modulo`), `js/app.js` (submit), `css/sections/modal-materia.css`, `index.html` (`#dlgMateria`) | Nomes de campos = colunas da planilha; checkboxes só dos módulos exibidos |
+| Regra de negócio de matéria (duplicidade, validação) | `js/app.js`, `js/config.js`, `js/api.js` | Validação existe só no cliente; Apps Script ausente |
+| Importação de mapa / parser | `js/parser.js`, `js/importar.js`, `prompts/mapa-estudos.json` | Contrato prompt↔parser; `LIMITE_CELULA`; `montarDados` (Prova/Tópico atual) |
+| Prompts (conteúdo) | `prompts/*.json`, `prompts/manifest.json` | Variáveis `{{…}}`; overrides em `localStorage` podem mascarar o JSON-base |
+| Prompts (código / gerenciador) | `js/prompt.js`, `js/gerenciador-prompts.js`, `prompts.html`, `css/sections/prompts.css` | Chave `planoEstudos.prompts.v1`; lógica duplicada nos dois JS |
+| Banco de dados local (biblioteca) | `js/biblioteca.js`, `js/leitor.js`, `js/notas.js` | Versão do IndexedDB, forma dos metadados, ids `drive:` |
+| Leitura de EPUB / compatibilidade | `js/epub.js`, `js/zip.js`, `js/leitor.js` | Sanitização, spine/nav/ncx, data URIs, sandbox do iframe |
+| Aparência do leitor / temas / fonte | `js/leitor.js` (`css()`, `aplicarTema`), `css/sections/leitor.css`, `index.html` | Tokens por `data-tema`; `localStorage planoEstudos.leitor` |
+| Grifos, marcadores, notas | `js/notas.js`, `js/anotacoes.js`, `js/leitor.js` (`aoCarregar`), `index.html` (`barraGrifo`, `dlgNota`), `css/sections/leitor.css` | Formato `anotacoes.json`, offsets, tombstones, `Anot.pintar/gravar` |
+| Sincronização Drive / API | `js/api.js`, `js/notas.js` (`sincronizar`, `enviar`), `js/leitor.js` (`abrirDoDrive`, `enviarParaDrive`, `sincronizarDrive`), `js/anotacoes.js` | Contrato do Apps Script (ausente), base64, fila serial, ids |
+| Autenticação / token | `js/api.js`, `js/app.js` (`configurar`), `index.html` (`#dlgConfig`) | Token em `localStorage` e no corpo do POST; validação só no servidor |
+| Configuração / execução | `docs/README.md`, `index.html` (scripts, fontes), `js/config.js` | Servir por HTTP; ordem dos scripts |
+| Correção de erro | Arquivo/linha do erro + chamadores | Fluxo assíncrono completo (`irPara` token, `Notas.fila`, `executar`) e globais envolvidas |
+| Estrutura de `index.html` | `index.html` + todos os JS que usam `$('id')` | IDs, `hidden`, ordem de scripts, ARIA/foco |
 
-Este mapa é ponto de partida, não autorização para editar sem conferir o código atual e as dependências.
+---
 
 ## 14. Procedimento obrigatório para futuras alterações
 
 1. Entender a solicitação e os critérios de aceitação.
-2. Ler este contexto.
-3. Identificar os arquivos diretamente envolvidos usando o mapa de tarefas.
-4. Solicitar apenas os arquivos necessários que não estejam disponíveis.
-5. Examinar integralmente os arquivos adicionais relevantes.
-6. Rastrear chamadas, referências de IDs, importações (ordem dos scripts), estruturas compartilhadas, persistência e efeitos colaterais.
-7. Confirmar contratos externos; se o Apps Script for necessário, solicitar os arquivos `.gs` ou documentação atualizada.
-8. Implementar somente o escopo pedido, preservando comportamento não relacionado.
-9. Validar com verificações estáticas, testes automatizados se existirem e testes manuais adequados. Registrar exatamente o que foi executado.
-10. Atualizar este contexto quando código/arquitetura/fluxos/regras mudarem.
-11. Gerar ZIP apenas com arquivos criados/alterados, mantendo caminhos relativos, no padrão `[NOME_DO_PROJETO]_Arquivos atualizados.zip`.
-12. Informar arquivos alterados, validações realizadas e limitações restantes.
+2. Consultar este contexto.
+3. Identificar os arquivos diretamente envolvidos (seção 13).
+4. Solicitar ao usuário apenas os arquivos necessários que não estejam disponíveis.
+5. Examinar os arquivos adicionais solicitados.
+6. Rastrear dependências e impactos (globais, IDs, chaves de armazenamento, formatos de dados, ordem de scripts).
+7. Implementar preservando o comportamento não relacionado.
+8. Testar/validar o que for possível (no mínimo `node --check` nos JS alterados; idealmente teste manual no navegador) e **relatar exatamente o que foi feito**.
+9. Atualizar este documento quando arquitetura, fluxos, regras ou responsabilidades mudarem.
+10. Gerar o ZIP de entrega: `[NOME_DO_PROJETO]_Arquivos atualizados.zip`, apenas com arquivos criados/alterados (inclua `Contexto_do_Projeto.md` se atualizado), caminhos relativos preservados; confirmar que o ZIP existe.
+
+---
 
 ## 15. Histórico de atualização do contexto
 
-### 15/12/2026
-- Criado `Contexto_do_Projeto.md` a partir de `Plano-de-estudos.zip`.
-- Inventariados e avaliados os 37 arquivos presentes (44 entradas incluindo diretórios).
-- Reanalisados: HTML principal, todos os arquivos JS, toda a árvore CSS, `.gitignore` e `README.md`.
+### 15/12/2026 — criação do contexto na raiz
+- Criado `Contexto_do_Projeto.md` na raiz, a partir de análise integral do ZIP `prompts.zip` (43 arquivos).
+- Reanalisados todos os 14 JS, 2 HTML, 3 JSON e 22 CSS linha a linha; `docs/README.md` e `docs/Contexto_do_Projeto.md` (anterior) lidos e usados para conferência.
+- Divergências registradas em relação ao contexto anterior: estrutura de arquivos (`README`/`.gitignore`), contagem de arquivos, e novos achados C1–C15.
+- Executado: `node --check` (14 JS), parse dos JSON, execução sintética de `separarModulos`/`montarDados`, cruzamento de IDs/classes. **Não executado:** testes em navegador, Apps Script, validação EPUB.
 - Nenhum arquivo-fonte foi modificado.
-- Nenhum teste automatizado, teste de navegador, integração com Apps Script ou validação EPUB foi executado.
-- Pendência externa principal: obter o backend Apps Script e, se necessário, detalhes da planilha/implantação para documentar o contrato completo.
-
-
-## 16. Atualização de arquitetura — gerenciador de prompts
-
-### 15/12/2026
-- Criada a página `prompts.html`, com editor de texto bruto, biblioteca, duplicação, criação, restauração e importação/exportação JSON.
-- Movidos os textos-base de `js/prompt.js` para `prompts/mapa-estudos.json` e `prompts/geracao-aulas.json`, com índice em `prompts/manifest.json`.
-- `montarPrompt` e `montarPromptAula` passaram a ser assíncronas e carregam os JSON-base via `fetch`; os dois chamadores (`js/importar.js` e `js/ui.js`) aguardam o carregamento.
-- Personalizações são guardadas em `localStorage[planoEstudos.prompts.v1]`. Para transportar alterações entre navegadores/origens, usar Exportar JSON e Importar JSON. Os arquivos JSON versionados continuam como padrões distribuídos com o projeto.
-- O projeto precisa ser servido por HTTP, inclusive em localhost; `file://` não suporta o carregamento dos JSON-base por `fetch` de forma confiável.

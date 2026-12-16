@@ -48,21 +48,25 @@
 }
 /* #endregion */
 
+.topo__identidade {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+@media (min-width: 56rem) {
+  /* O botão do menu só aparece em telas largas se o menu estiver recolhido */
+  html:not(.menu-recolhido) .topo__menu {
+    display: none;
+  }
+}
+
 @media (max-width: 40rem) {
   .topo__acoes {
     width: 100%;
   }
 
-  .topo__acoes button:not(.btn-icone) {
+  .topo__acoes button {
     flex: 1;
-  }
-
-  .topo__acoes button.primario {
-    order: -1;
-    flex-basis: 100%;
-  }
-
-  .topo__acoes .btn-icone {
-    order: 1;
   }
 }

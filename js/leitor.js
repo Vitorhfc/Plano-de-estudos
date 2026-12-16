@@ -2,7 +2,6 @@ const PREFS_LEITOR = 'planoEstudos.leitor';
 
 const Leitor = {
   livro: null,
-  arquivosDrive: [],
   id: null,
   indice: 0,
   token: 0,       // descarta capítulos que terminam de carregar depois de outro pedido
@@ -16,14 +15,7 @@ const Leitor = {
     $('selTema').value = this.prefs.tema;
     this.aplicarTema();
 
-    $('btnLeitor').onclick = () => this.abrirTela();
-    $('btnLeitorFechar').onclick = () => this.fecharTela();
-    $('btnBiblioteca').onclick = () => this.mostrarBiblioteca();
-    $('btnEscolherEpub').onclick = () => $('arquivoEpub').click();
-    $('btnEnviarDrive').onclick = () => $('arquivoEpubDrive').click();
-    $('arquivoEpubDrive').onchange = e => { const [f] = e.target.files; e.target.value = ''; if (f) this.enviarParaDrive(f); };
-    $('btnSincronizarDrive').onclick = () => this.sincronizarDrive();
-    $('arquivoEpub').onchange = e => { const [f] = e.target.files; e.target.value = ''; if (f) this.abrirArquivo(f); };
+    $('btnBiblioteca').onclick = () => this.voltarParaLivros();
     $('btnSumario').onclick = () => this.alternarSumario();
     $('btnAnterior').onclick = () => this.irPara(this.indice - 1);
     $('btnProximo').onclick = () => this.irPara(this.indice + 1);
@@ -32,189 +24,52 @@ const Leitor = {
     $('selTema').onchange = e => { this.prefs.tema = e.target.value; this.guardarPrefs(); this.aplicarTema(); this.estilizar(); };
     $('quadro').onload = () => this.aoCarregar();
 
-    // Arrastar e soltar um .epub em qualquer parte do leitor
-    const leitor = $('leitor');
-    leitor.ondragover = e => { e.preventDefault(); $('zonaSoltar').dataset.ativa = ''; };
-    leitor.ondragleave = e => { if (!leitor.contains(e.relatedTarget)) delete $('zonaSoltar').dataset.ativa; };
-    leitor.ondrop = e => {
+    // Soltar um arquivo na página não pode fazer o navegador abrir o arquivo no lugar do leitor
+    const bloquear = e => {
       e.preventDefault();
-      delete $('zonaSoltar').dataset.ativa;
-      const f = e.dataTransfer?.files?.[0];
-      if (f) this.abrirArquivo(f);
+      if (e.type === 'drop') this.avisarLeitura('Para adicionar um livro, use a página Livros.');
     };
+    document.addEventListener('dragover', bloquear);
+    document.addEventListener('drop', bloquear);
     document.addEventListener('keydown', e => this.tecla(e));
+
+    // A posição também é gravada ao sair da página (menu lateral, outra aba, fechar o navegador)
+    addEventListener('pagehide', () => this.salvarPosicao());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.salvarPosicao(); });
+
+    this.abrirInicial();
   },
 
-  abrirTela() {
-    $('leitor').hidden = false;
-    this.mostrarBiblioteca();
-  },
-
-  fecharTela() {
-    this.salvarPosicao(); // lê a posição na hora; a gravação termina em segundo plano
-    this.livro = null;
-    $('quadro').srcdoc = '';
-    $('leitor').hidden = true;
-  },
-
-  async mostrarBiblioteca() {
-    const gravacao = this.salvarPosicao();
-    this.livro = null;
-    $('quadro').srcdoc = '';
-    $('leitorLeitura').hidden = true;
-    $('leitorBiblioteca').hidden = false;
-    this.mensagem('');
-    await gravacao; // a lista precisa mostrar a posição recém-salva
-    await this.desenharBiblioteca();
-    this.sincronizarDrive({ silencioso: true });
-    Notas.retomar();
-  },
-
-  mensagem(texto, tipo = '') {
-    $('msgLeitor').textContent = texto;
-    $('msgLeitor').dataset.tipo = tipo;
-  },
-  /* #endregion */
-
-  /* #region Biblioteca */
-  cartaoLivro(meta) {
-    const capitulo = Math.min((meta.posicao?.indice ?? 0) + 1, meta.total || 1);
-    const abrir = el('button', { type: 'button', className: 'livro__abrir', onclick: () => this.abrirDaBiblioteca(meta.id) },
-      el('span', { className: 'livro__icone' }, icone('epub')),
-      el('span', { className: 'livro__texto' },
-        el('strong', { className: 'livro__titulo', textContent: meta.titulo }),
-        meta.autor ? el('span', { className: 'livro__autor', textContent: meta.autor }) : '',
-        el('span', { className: 'livro__progresso' },
-          el('progress', { className: 'progresso', max: meta.total || 1, value: capitulo }),
-          el('span', { textContent: `Capítulo ${capitulo} de ${meta.total}` }))));
-    const remover = el('button', { type: 'button', className: 'btn-icone perigo', title: 'Remover da biblioteca',
-      onclick: async () => {
-        if (!confirm(`Remover "${meta.titulo}" da biblioteca?`)) return;
-        await Biblioteca.remover(meta.id).catch(() => {});
-        this.desenharBiblioteca();
-      } }, icone('lixeira'));
-    remover.setAttribute('aria-label', 'Remover ' + meta.titulo);
-    return el('li', { className: 'livro' }, abrir, remover);
-  },
-
-  statusDrive(texto, tipo = '') {
-    const elStatus = $('statusDrive');
-    elStatus.textContent = texto;
-    elStatus.dataset.tipo = tipo;
-  },
-
-  async sincronizarDrive({ silencioso = false } = {}) {
-    if (!Api.config().url || !Api.config().token) {
-      this.statusDrive('Configure a API do Apps Script para conectar o Google Drive.', 'erro');
-      return;
-    }
-    if (!silencioso) this.statusDrive('Buscando EPUBs no Google Drive...');
+  // Livro indicado na URL (Leitor.html?id=...) ou, sem parâmetro, o último que foi lido
+  async abrirInicial() {
     try {
-      const remotos = await Api.listarEpubs();
-      this.arquivosDrive = Array.isArray(remotos) ? remotos : [];
-      await this.desenharBiblioteca();
-      this.statusDrive(`${this.arquivosDrive.length} EPUB(s) encontrado(s) no Google Drive.`, 'sucesso');
-    } catch (e) {
-      this.statusDrive('Não foi possível sincronizar o Google Drive: ' + e.message, 'erro');
-    }
-  },
-
-  async desenharBiblioteca() {
-    let livros = [];
-    try { livros = await Biblioteca.listar(); }
-    catch (e) { this.mensagem('A biblioteca local não está disponível neste navegador.', 'erro'); }
-    const locais = livros.map(l => this.cartaoLivro(l));
-    const remotos = (this.arquivosDrive || []).map(r => this.cartaoDrive(r));
-    $('listaLivros').replaceChildren(...locais, ...remotos);
-    $('vazioLivros').hidden = locais.length + remotos.length > 0;
-  },
-
-  cartaoDrive(meta) {
-    const abrir = el('button', { type: 'button', className: 'livro__abrir', onclick: () => this.abrirDoDrive(meta) },
-      el('span', { className: 'livro__icone' }, icone('epub')),
-      el('span', { className: 'livro__texto' },
-        el('strong', { className: 'livro__titulo', textContent: meta.name || 'Livro sem título' }),
-        el('span', { className: 'livro__autor', textContent: 'Google Drive · biblioteca online' }),
-        el('span', { className: 'livro__progresso', textContent: meta.modifiedTime ? 'Atualizado em ' + new Date(meta.modifiedTime).toLocaleDateString('pt-BR') : 'Disponível na nuvem' })));
-    const etiqueta = el('span', { className: 'livro__nuvem', textContent: 'Drive' });
-    return el('li', { className: 'livro livro--drive' }, abrir, etiqueta);
-  },
-
-  async abrirDoDrive(meta) {
-    try {
-      this.statusDrive('Baixando ' + (meta.name || 'EPUB') + '...');
-      const resposta = await Api.baixarEpub(meta.id);
-      if (!resposta?.base64) throw new Error('O Apps Script não retornou o conteúdo do EPUB.');
-      const bin = atob(resposta.base64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const blob = new Blob([bytes], { type: 'application/epub+zip' });
-      const livro = await Epub.abrir(await blob.arrayBuffer());
-      const id = 'drive:' + meta.id;
-      let anterior = null;
-      try { anterior = await Biblioteca.obter(id); } catch { /* primeira abertura */ }
-      const remotas = await Anot.ler(await blob.arrayBuffer());
-      const anotacoes = Anot.mesclar(anterior?.anotacoes, remotas);
-      const registro = { id, driveId: meta.id, origem: 'drive', titulo: livro.titulo, autor: livro.autor, total: livro.total,
-        adicionadoEm: anterior?.adicionadoEm ?? Date.now(), lidoEm: Date.now(), posicao: anterior?.posicao ?? { indice: 0, rolagem: 0 }, anotacoes, pendente: !Anot.igual(anotacoes, remotas) };
-      await Biblioteca.salvar(registro, blob);
-      await this.comecar(livro, id, registro.posicao);
-      this.statusDrive('Livro aberto e armazenado em cache neste navegador.', 'sucesso');
-    } catch (e) { this.statusDrive('Erro ao abrir do Drive: ' + e.message, 'erro'); }
-  },
-
-  async enviarParaDrive(arquivo) {
-    if (!/\.epub$/i.test(arquivo.name) && arquivo.type !== 'application/epub+zip') return this.statusDrive('Escolha um arquivo .epub.', 'erro');
-    if (!Api.config().url || !Api.config().token) return this.statusDrive('Configure a API antes de enviar livros.', 'erro');
-    try {
-      // Valida o arquivo usando o mesmo leitor antes de enviá-lo.
-      const livro = await Epub.abrir(await arquivo.arrayBuffer());
-      const bytes = new Uint8Array(await arquivo.arrayBuffer());
-      let bin = '';
-      const lote = 0x8000;
-      for (let i = 0; i < bytes.length; i += lote) bin += String.fromCharCode(...bytes.subarray(i, i + lote));
-      this.statusDrive('Enviando ' + arquivo.name + ' para o Google Drive...');
-      await Api.enviarEpub(arquivo.name, 'application/epub+zip', btoa(bin));
-      this.statusDrive('“' + livro.titulo + '” enviado ao Google Drive.', 'sucesso');
-      await this.sincronizarDrive({ silencioso: true });
-    } catch (e) { this.statusDrive('Falha no envio: ' + e.message, 'erro'); }
-  },
-
-  async abrirDaBiblioteca(id) {
-    try {
-      this.mensagem('Abrindo...');
+      let id = new URLSearchParams(location.search).get('id');
+      if (!id) {
+        id = (await Biblioteca.listar())[0]?.id;
+        if (id) history.replaceState(null, '', '?id=' + encodeURIComponent(id));
+      }
+      if (!id) return this.semLivro('Nenhum livro aberto ainda. Escolha um livro na página Livros.');
+      this.avisarLeitura('Abrindo...');
       const [meta, blob] = await Promise.all([Biblioteca.obter(id), Biblioteca.arquivo(id)]);
-      if (!meta || !blob) throw new Error('Esse livro não está mais salvo. Abra o arquivo de novo.');
+      if (!meta || !blob) return this.semLivro('Esse livro não está mais salvo neste navegador. Abra o arquivo de novo pela página Livros.');
       const livro = await Epub.abrir(await blob.arrayBuffer());
       await this.comecar(livro, id, meta.posicao);
     } catch (e) {
-      this.mensagem(e.message, 'erro');
+      this.semLivro(e.message);
     }
   },
 
-  async abrirArquivo(arquivo) {
-    if (!/\.epub$/i.test(arquivo.name) && arquivo.type !== 'application/epub+zip') {
-      return this.mensagem('Escolha um arquivo .epub.', 'erro');
-    }
-    try {
-      this.mensagem('Abrindo...');
-      const livro = await Epub.abrir(await arquivo.arrayBuffer());
-      const id = `${arquivo.name}:${arquivo.size}:${arquivo.lastModified}`;
-      let anterior = null;
-      try { anterior = await Biblioteca.obter(id); } catch { /* sem biblioteca */ }
-      const meta = {
-        id, titulo: livro.titulo, autor: livro.autor, total: livro.total,
-        adicionadoEm: anterior?.adicionadoEm ?? Date.now(), lidoEm: Date.now(),
-        posicao: anterior?.posicao ?? { indice: 0, rolagem: 0 },
-        anotacoes: Anot.mesclar(anterior?.anotacoes, await Anot.ler(await arquivo.arrayBuffer()))
-      };
-      let salvo = true;
-      try { await Biblioteca.salvar(meta, arquivo); } catch { salvo = false; }
-      await this.comecar(livro, id, meta.posicao);
-      if (!salvo) this.avisarLeitura('Não foi possível guardar este livro na biblioteca do navegador. Ele não será reaberto depois.');
-    } catch (e) {
-      this.mensagem(e.message, 'erro');
-    }
+  semLivro(texto) {
+    this.avisarLeitura('');
+    $('leitorVazioTexto').textContent = texto;
+    $('leitorVazio').hidden = false;
+    $('palcoLeitura').hidden = true;
+    $('rodapeLeitura').hidden = true;
+  },
+
+  async voltarParaLivros() {
+    await this.salvarPosicao();
+    location.href = 'Livros.html';
   },
   /* #endregion */
 
@@ -224,10 +79,12 @@ const Leitor = {
     this.livro = livro;
     this.id = id;
     this.indice = -1; // ainda sem capítulo aberto neste livro
-    $('leitorBiblioteca').hidden = true;
-    $('leitorLeitura').hidden = false;
+    $('leitorVazio').hidden = true;
+    $('palcoLeitura').hidden = false;
+    $('rodapeLeitura').hidden = false;
     $('sumario').hidden = true;
     $('tituloLivro').textContent = livro.titulo;
+    document.title = livro.titulo + ' · Plano de Estudos';
     $('listaSumario').replaceChildren(...livro.sumario.map(s => {
       const b = el('button', { type: 'button', className: 'sumario__item', textContent: s.titulo,
         onclick: () => { this.irPara(s.indice, { fragmento: s.fragmento }); if (innerWidth < 720) $('sumario').hidden = true; } });
@@ -298,12 +155,11 @@ const Leitor = {
       else if (a.target === '_blank' && a.href) window.open(a.href, '_blank', 'noopener,noreferrer');
     });
     doc.addEventListener('keydown', e => this.tecla(e));
-    // Soltar um .epub sobre o texto também abre o livro, em vez de o navegador navegar até o arquivo
+    // Soltar um arquivo sobre o texto não pode fazer o navegador navegar até ele
     doc.addEventListener('dragover', e => e.preventDefault());
     doc.addEventListener('drop', e => {
       e.preventDefault();
-      const f = e.dataTransfer?.files?.[0];
-      if (f) this.abrirArquivo(f);
+      this.avisarLeitura('Para adicionar um livro, use a página Livros.');
     });
     doc.addEventListener('scroll', () => this.agendarSalvar(), { passive: true });
 
@@ -328,15 +184,14 @@ const Leitor = {
   },
 
   tecla(e) {
-    if ($('leitor').hidden || $('dlgNota').open || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.defaultPrevented || !this.livro || $('dlgNota').open || e.altKey || e.ctrlKey || e.metaKey) return;
+    if ($('menu').classList.contains('menu--aberto')) return; // o Esc é do menu aberto
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName)) return;
-    const lendo = !$('leitorLeitura').hidden;
     if (e.key === 'Escape') {
-      if (lendo && !$('sumario').hidden) $('sumario').hidden = true;
-      else if (lendo) this.mostrarBiblioteca();
-      else this.fecharTela();
-    } else if (lendo && e.key === 'ArrowRight') this.irPara(this.indice + 1);
-    else if (lendo && e.key === 'ArrowLeft') this.irPara(this.indice - 1);
+      if (!$('sumario').hidden) $('sumario').hidden = true;
+      else this.voltarParaLivros();
+    } else if (e.key === 'ArrowRight') this.irPara(this.indice + 1);
+    else if (e.key === 'ArrowLeft') this.irPara(this.indice - 1);
   },
   /* #endregion */
 
@@ -434,4 +289,5 @@ const Leitor = {
   /* #endregion */
 };
 
-Leitor.iniciar();
+// Espera todos os scripts da página (notas.js vem depois) antes de abrir o livro
+document.addEventListener('DOMContentLoaded', () => Leitor.iniciar());
