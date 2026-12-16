@@ -634,3 +634,60 @@ Não entregue código incompleto.
 Não esconda limitações de validação.
 
 **Sua responsabilidade é evoluir o Plano de Estudos de forma incremental, segura, documentada e consistente, mantendo o sistema compreensível para qualquer desenvolvedor ou inteligência artificial que assuma o projeto no futuro.**
+---
+
+## Estado do desenvolvimento — Biblioteca de materiais
+
+### Lote concluído: complementação da Biblioteca e suporte a EPUB
+
+**Base identificada:** a página `ler.html` já possuía importação de PDF, EPUB e Markdown, listagem por matéria, remoção, persistência dos arquivos no IndexedDB e abertura de PDF/Markdown. O formato EPUB estava explicitamente bloqueado na interface e no leitor.
+
+**Implementado neste lote:**
+
+- Biblioteca com busca por nome e filtros combináveis por matéria, módulo e formato.
+- Atualização dinâmica da lista de módulos conforme a matéria selecionada.
+- Contagem de resultados e estados vazios específicos para biblioteca sem itens ou filtros sem correspondência.
+- Abertura de EPUB por meio do epub.js carregado sob demanda via CDN ESM.
+- Sumário navegável do EPUB quando fornecido pelo arquivo.
+- Navegação anterior/próxima, percentual de leitura e ajuste de tamanho da fonte em EPUB.
+- Persistência da posição EPUB por CFI, aproveitando o contrato existente `materiais.posicao` e `materiais.percentual`.
+- Atalhos de teclado para navegação EPUB e PDF preservados/ampliados.
+- Ajustes responsivos dos filtros e da área de leitura EPUB.
+
+**Arquivos alterados:**
+
+- `ler.html` — filtros e resumo da biblioteca.
+- `js/pages/ler.js` — filtragem, estados e abertura do leitor EPUB.
+- `js/features/leitor.js` — integração EPUB sem alterar o contrato público `abrirLeitor`.
+- `css/pages/ler.css` — estilos da biblioteca e do leitor EPUB.
+- `docs/contextos/Contexto.md` — registro deste lote.
+
+**Contratos preservados:**
+
+- Repositório continua sendo a única porta de acesso aos dados.
+- Arquivos continuam armazenados no IndexedDB e recuperados pelo repositório (incluindo download sob demanda do Drive).
+- Metadados do material continuam no banco existente; nenhuma migração ou nova chave de armazenamento foi criada.
+- `abrirLeitor(area, { blob, tipo, posicao, aoMudar })` mantém a assinatura.
+
+**Dependência externa:**
+
+- EPUB: `https://esm.sh/epubjs@0.3.93`, carregado somente ao abrir um EPUB.
+- PDF continua utilizando PDF.js pela CDN já existente.
+
+**Validação:**
+
+- Verificação de sintaxe JavaScript e consistência dos IDs HTML realizada após a implementação.
+- Teste real em navegador, com arquivos EPUB/PDF/Markdown e conta Google, não executado neste ambiente.
+
+**Pendências conhecidas:**
+
+- Testar EPUBs reais com sumários, imagens, fontes incorporadas, arquivos grandes e diferentes estruturas de navegação.
+- Validar o comportamento de posição e sincronização com Drive em navegador real.
+- Recursos de grifos, marcadores e notas previstos no objetivo ainda não foram implementados nesta etapa; o repositório já oferece persistência básica de anotações, mas a interface do leitor precisa ser desenvolvida em lote próprio.
+
+**Documentação especializada:**
+
+- Regenerar `CONTEXTO-JS.md` pelo script externo para incluir as mudanças em `js/pages/ler.js` e `js/features/leitor.js`.
+- Regenerar `CONTEXTO-CSS.md` pelo script externo para incluir `ler.html` e `css/pages/ler.css`.
+
+**Próxima etapa sugerida:** implementar a experiência de anotações no leitor (grifos, marcadores e notas), aproveitando os contratos de persistência já existentes e sem alterar a estrutura do banco sem necessidade.

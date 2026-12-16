@@ -18,7 +18,13 @@
         <button type="button" class="btn" id="ler-config">Fonte de dados</button>
         <button type="button" class="btn btn--primario" id="ler-importar">+ Importar material</button>
       </header>
-      <label class="campo"><span class="campo__rotulo">Matéria</span><select id="filtro-materia"></select></label>
+      <div class="biblioteca__filtros" aria-label="Filtros da biblioteca">
+        <label class="campo"><span class="campo__rotulo">Buscar material</span><input id="filtro-busca" type="search" placeholder="Nome do arquivo…" autocomplete="off"></label>
+        <label class="campo"><span class="campo__rotulo">Matéria</span><select id="filtro-materia"></select></label>
+        <label class="campo"><span class="campo__rotulo">Módulo</span><select id="filtro-modulo"></select></label>
+        <label class="campo"><span class="campo__rotulo">Formato</span><select id="filtro-tipo"><option value="">Todos</option><option value="pdf">PDF</option><option value="epub">EPUB</option><option value="md">Markdown</option></select></label>
+      </div>
+      <p class="biblioteca__resumo" id="ler-resumo" aria-live="polite"></p>
       <div class="ler__lista" id="ler-lista" aria-live="polite"></div>
     </section>
 

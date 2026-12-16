@@ -123,8 +123,7 @@ function linha(material, locais) {
   texto.append(el('span', 'linha__titulo', material.nome), meta);
 
   const acoes = el('div', 'linha__acoes');
-  if (material.tipo === 'epub') acoes.append(el('span', 'selo', 'Leitor de EPUB ainda não disponível'));
-  else if (local || material.driveId) {
+  if (local || material.driveId) {
     const abrir = el('a', 'btn btn--primario', material.percentual ? 'Continuar' : 'Abrir');
     abrir.href = `ler.html?${new URLSearchParams({ material: material.id })}`;
     abrir.setAttribute('aria-label', `${abrir.textContent}: ${material.nome}`);
@@ -143,6 +142,21 @@ function linha(material, locais) {
   return item;
 }
 
+function atualizarFiltroModulos() {
+  const materiaId = porId('filtro-materia').value;
+  const modulo = porId('filtro-modulo');
+  const anterior = modulo.value;
+  const selecionada = materias.find((m) => m.id === materiaId);
+  modulo.replaceChildren(new Option('Todos os módulos', ''));
+  if (selecionada) {
+    modulo.append(...selecionada.modulos
+      .slice().sort((a, b) => a.ordem - b.ordem)
+      .map((m) => new Option(m.titulo, m.id)));
+  }
+  modulo.value = [...modulo.options].some((o) => o.value === anterior) ? anterior : '';
+  modulo.disabled = !selecionada || !selecionada.modulos.length;
+}
+
 async function listar() {
   const minha = ++rodada;
   const area = porId('ler-lista');
@@ -153,14 +167,28 @@ async function listar() {
     materias = [...banco.materias].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     const filtro = porId('filtro-materia');
     const escolhida = filtro.value;
-    filtro.replaceChildren(new Option('Todas', ''), ...materias.map((m) => new Option(m.nome, m.id)));
+    filtro.replaceChildren(new Option('Todas as matérias', ''), ...materias.map((m) => new Option(m.nome, m.id)));
     filtro.value = materias.some((m) => m.id === escolhida) ? escolhida : '';
+    atualizarFiltroModulos();
 
-    const visiveis = banco.materiais
-      .filter((m) => !filtro.value || m.materiaId === filtro.value)
-      .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+    const busca = porId('filtro-busca').value.trim().toLocaleLowerCase('pt-BR');
+    const materiaId = filtro.value;
+    const moduloId = porId('filtro-modulo').value;
+    const tipo = porId('filtro-tipo').value;
+    const todos = banco.materiais.slice().sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+    const visiveis = todos.filter((m) => {
+      if (materiaId && m.materiaId !== materiaId) return false;
+      if (moduloId && m.moduloId !== moduloId) return false;
+      if (tipo && m.tipo !== tipo) return false;
+      if (busca && !m.nome.toLocaleLowerCase('pt-BR').includes(busca)) return false;
+      return true;
+    });
+    porId('ler-resumo').textContent = `${visiveis.length} de ${todos.length} ${todos.length === 1 ? 'material' : 'materiais'}`;
     if (!visiveis.length) {
-      estadoVazio(area, { titulo: 'Nenhum material aqui', texto: 'Use "+ Importar material" para adicionar.' });
+      estadoVazio(area, {
+        titulo: todos.length ? 'Nenhum material encontrado' : 'Biblioteca vazia',
+        texto: todos.length ? 'Altere os filtros ou a busca para ver outros materiais.' : 'Use “+ Importar material” para adicionar arquivos PDF, EPUB ou Markdown.',
+      });
       return;
     }
     const lista = el('ul', 'lista');
@@ -206,7 +234,6 @@ async function ler(id) {
     if (!material) throw new Error('Material não encontrado. Volte à Biblioteca.');
     porId('leitor-titulo').textContent = material.nome;
     document.title = `${material.nome} · Plano de Estudos`;
-    if (material.tipo === 'epub') throw new Error('O leitor de EPUB ainda não está disponível.');
     const blob = await obterArquivo(id);
     if (!blob) throw new Error('O arquivo não está neste aparelho. Remova o material e importe de novo.');
     const leitor = await abrirLeitor(area, {
@@ -222,9 +249,12 @@ async function ler(id) {
       else if (material.tipo === 'pdf' && ['ArrowRight', 'PageDown'].includes(e.key)) {
         e.preventDefault();
         leitor.pagina(1);
-      } else if (material.tipo === 'pdf' && ['ArrowLeft', 'PageUp'].includes(e.key)) {
+      } else if (['pdf', 'epub'].includes(material.tipo) && ['ArrowLeft', 'PageUp'].includes(e.key)) {
         e.preventDefault();
         leitor.pagina(-1);
+      } else if (material.tipo === 'epub' && ['ArrowRight', 'PageDown'].includes(e.key)) {
+        e.preventDefault();
+        leitor.pagina(1);
       }
     });
   } catch (erro) {
@@ -245,7 +275,13 @@ async function iniciar() {
   montarNavegacao('ler');
   porId('ler-config').addEventListener('click', () => abrirConfigFonte());
   porId('ler-importar').addEventListener('click', importar);
-  porId('filtro-materia').addEventListener('change', listar);
+  porId('filtro-materia').addEventListener('change', () => {
+    atualizarFiltroModulos();
+    listar();
+  });
+  porId('filtro-modulo').addEventListener('change', listar);
+  porId('filtro-tipo').addEventListener('change', listar);
+  porId('filtro-busca').addEventListener('input', listar);
   porId('leitor-tema').addEventListener('click', () => {
     try {
       alternarTema();

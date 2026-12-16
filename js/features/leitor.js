@@ -2,6 +2,7 @@
 import { renderizarMarkdown } from './markdown.js';
 
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+const EPUBJS = 'https://esm.sh/epubjs@0.3.93';
 
 function el(tag, classe, texto) {
   const e = document.createElement(tag);
@@ -26,7 +27,9 @@ const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
  */
 export async function abrirLeitor(area, { blob, tipo, posicao, aoMudar }) {
   if (tipo === 'md') return abrirMarkdown(area, await blob.text(), posicao, aoMudar);
-  return abrirPdf(area, blob, posicao, aoMudar);
+  if (tipo === 'epub') return abrirEpub(area, blob, posicao, aoMudar);
+  if (tipo === 'pdf') return abrirPdf(area, blob, posicao, aoMudar);
+  throw new Error('Formato de material não suportado pelo leitor.');
 }
 
 function sumario(itens) {
@@ -43,6 +46,110 @@ function sumario(itens) {
   }
   caixa.append(lista);
   return caixa;
+}
+
+
+async function abrirEpub(area, blob, posicao, aoMudar) {
+  let modulo;
+  try {
+    modulo = await import(EPUBJS);
+  } catch (causa) {
+    throw new Error('Não foi possível carregar o leitor de EPUB. Verifique sua conexão com a internet.', { cause: causa });
+  }
+  const criarLivro = modulo.default ?? modulo.ePub ?? modulo;
+  let livro;
+  try {
+    livro = criarLivro(await blob.arrayBuffer());
+    await livro.ready;
+  } catch (causa) {
+    throw new Error('Não foi possível abrir este EPUB. O arquivo pode estar corrompido ou protegido.', { cause: causa });
+  }
+
+  const controles = el('div', 'leitor__paginas leitor__epub-controles');
+  const anterior = botao('‹', 'Seção anterior', () => exibicao.prev());
+  const proxima = botao('›', 'Próxima seção', () => exibicao.next());
+  const progresso = el('span', 'leitor__progresso', 'Preparando livro…');
+  controles.append(anterior, progresso, proxima);
+  const palco = el('div', 'leitor__epub');
+  palco.setAttribute('aria-label', 'Conteúdo do livro EPUB');
+  area.replaceChildren(controles, palco);
+
+  const exibicao = livro.renderTo(palco, {
+    width: '100%', height: 'min(72vh, 900px)', spread: 'none', flow: 'paginated',
+  });
+  let escala = 100;
+  const raiz = getComputedStyle(document.documentElement);
+  const tinta = raiz.getPropertyValue('--tinta').trim() || '#202124';
+  const superficie = raiz.getPropertyValue('--superficie').trim() || '#ffffff';
+  const caneta = raiz.getPropertyValue('--caneta').trim() || '#2457a6';
+  exibicao.themes.default({
+    body: { color: tinta, 'background-color': superficie, 'font-family': 'Georgia, serif', 'line-height': '1.65' },
+    p: { 'line-height': '1.65' },
+    a: { color: caneta },
+  });
+  exibicao.themes.fontSize(`${escala}%`);
+
+  let navegacao = [];
+  try {
+    const nav = await livro.loaded.navigation;
+    const achatar = (itens, nivel = 0) => {
+      for (const item of itens ?? []) {
+        if (item.href) navegacao.push({ titulo: item.label || item.href, href: item.href, nivel });
+        achatar(item.subitems, nivel + 1);
+      }
+    };
+    achatar(nav.toc);
+  } catch {
+    // Alguns EPUBs não possuem um sumário navegável.
+  }
+
+  if (navegacao.length) {
+    const caixa = el('details', 'leitor__sumario');
+    caixa.append(el('summary', '', 'Sumário do livro'));
+    const lista = el('ul');
+    navegacao.forEach((item) => {
+      const li = el('li');
+      li.style.paddingInlineStart = `${item.nivel}rem`;
+      const ir = botao(item.titulo, `Abrir ${item.titulo}`, () => {
+        caixa.open = false;
+        exibicao.display(item.href);
+      });
+      ir.className = 'btn btn--sutil';
+      li.append(ir);
+      lista.append(li);
+    });
+    area.insertBefore(caixa, palco);
+    caixa.append(lista);
+  }
+
+  exibicao.on('relocated', (local) => {
+    const cfi = local?.start?.cfi;
+    if (!cfi) return;
+    const percentual = Number.isFinite(local.start.percentage) ? local.start.percentage : 0;
+    progresso.textContent = `${Math.round(percentual * 100)}%`;
+    anterior.disabled = Boolean(local.atStart);
+    proxima.disabled = Boolean(local.atEnd);
+    aoMudar(cfi, Math.round(percentual * 100));
+  });
+
+  try {
+    await livro.locations.generate(1000);
+  } catch {
+    // A posição CFI continua sendo salva mesmo sem percentuais calculados.
+  }
+  try {
+    await exibicao.display(posicao || undefined);
+  } catch (causa) {
+    throw new Error('O EPUB foi carregado, mas não foi possível posicionar a leitura.', { cause: causa });
+  }
+
+  return {
+    zoom(passo) {
+      escala = limitar(escala + passo * 10, 80, 200);
+      exibicao.themes.fontSize(`${escala}%`);
+    },
+    pagina(passo) { if (passo < 0) exibicao.prev(); else exibicao.next(); },
+  };
 }
 
 function abrirMarkdown(area, texto, posicao, aoMudar) {

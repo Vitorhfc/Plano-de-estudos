@@ -50,3 +50,47 @@
   padding-inline-start: var(--espaco-4);
   border-left: 4px solid var(--borda);
 }
+
+
+.biblioteca__filtros {
+  display: grid;
+  grid-template-columns: minmax(14rem, 2fr) repeat(3, minmax(9rem, 1fr));
+  gap: var(--espaco-3);
+  align-items: end;
+}
+
+.biblioteca__filtros .campo { min-width: 0; }
+.biblioteca__resumo {
+  margin-block: var(--espaco-3);
+  color: var(--tinta-suave);
+  font-size: var(--tamanho-pequeno);
+}
+
+.leitor__epub-controles { justify-content: space-between; }
+.leitor__progresso {
+  min-width: 5rem;
+  color: var(--tinta-suave);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.leitor__epub {
+  width: 100%;
+  min-height: 24rem;
+  height: min(72vh, 900px);
+  overflow: hidden;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-painel);
+}
+.leitor__epub iframe { border: 0; }
+
+@media (max-width: 760px) {
+  .biblioteca__filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .biblioteca__filtros .campo:first-child { grid-column: 1 / -1; }
+  .leitor__epub { height: 68vh; }
+}
+
+@media (max-width: 420px) {
+  .biblioteca__filtros { grid-template-columns: minmax(0, 1fr); }
+  .biblioteca__filtros .campo:first-child { grid-column: auto; }
+}
