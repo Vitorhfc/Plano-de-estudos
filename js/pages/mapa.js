@@ -5,8 +5,8 @@ import { abrirConfigFonte, exigirFonte } from '../ui/config-fonte.js';
 import { abrirModal, confirmar } from '../ui/modal.js';
 import { avisar, carregando, estadoVazio, estadoErro } from '../ui/avisos.js';
 import { ouvir } from '../core/eventos.js';
-import { PRIORIDADES, DIFICULDADES, TIPOS_PROVA, STATUS } from '../core/constantes.js';
-import { carregar, fonteAtual, salvarMateria, removerMateria, salvarModulo } from '../data/repositorio.js';
+import { PRIORIDADES, DIFICULDADES, TIPOS_PROVA, STATUS, FORMATOS } from '../core/constantes.js';
+import { carregar, fonteAtual, salvarMateria, removerMateria, salvarModulo, lerConfig, salvarConfig } from '../data/repositorio.js';
 
 const ROTULOS_FONTE = { local: 'só este navegador', drive: 'Google Drive', planilha: 'Planilha Google' };
 
@@ -366,8 +366,16 @@ async function iniciar() {
   aplicarTema();
   montarNavegacao('mapa');
 
-  // O formato ainda não é gravado nem usado por nenhum fluxo: fica oculto até o lote de prompts.
-  porId('mapa-formato').closest('label').hidden = true;
+  const formato = porId('mapa-formato');
+  formato.append(...FORMATOS.map((f) => new Option(f.rotulo, f.id)));
+  formato.value = lerConfig().formato;
+  formato.addEventListener('change', () => {
+    try {
+      salvarConfig({ formato: formato.value });
+    } catch (erro) {
+      avisar(erro.message, 'erro');
+    }
+  });
   porId('filtro-status').append(...STATUS.map((s) => new Option(s.rotulo, s.id)));
   porId('filtro-prioridade').append(...PRIORIDADES.map((p) => new Option(p.rotulo, p.id)));
   porId('filtro-status').addEventListener('change', desenharLista);

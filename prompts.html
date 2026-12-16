@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompts · Plano de Estudos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/pages/prompts.css">
+</head>
+<body>
+  <main class="prompts" id="conteudo">
+    <header class="prompts__cabeca">
+      <h1 class="prompts__titulo">Prompts</h1>
+      <button type="button" class="btn" id="prompts-config">Fonte de dados</button>
+    </header>
+
+    <section class="prompts__painel" aria-labelledby="usar-titulo">
+      <h2 id="usar-titulo">1. Montar o prompt</h2>
+      <div class="campos">
+        <label class="campo"><span class="campo__rotulo">Modelo</span><select id="prompt-modelo"></select></label>
+        <label class="campo"><span class="campo__rotulo">Matéria</span><select id="prompt-materia"></select></label>
+        <label class="campo" id="campo-nome"><span class="campo__rotulo">Nome da nova matéria</span><input type="text" id="prompt-nome"></label>
+        <label class="campo" id="campo-objetivo"><span class="campo__rotulo">Objetivo</span><select id="prompt-objetivo"></select></label>
+        <label class="campo" id="campo-dificuldade"><span class="campo__rotulo">Sua base</span><select id="prompt-dificuldade"></select></label>
+        <label class="campo" id="campo-modulo"><span class="campo__rotulo">Módulo</span><select id="prompt-modulo"></select></label>
+      </div>
+
+      <label class="campo"><span class="campo__rotulo">Texto do modelo</span><textarea id="prompt-texto" rows="10"></textarea></label>
+      <details>
+        <summary>Variáveis disponíveis</summary>
+        <dl class="prompts__variaveis" id="prompt-variaveis"></dl>
+      </details>
+      <div class="prompts__acoes">
+        <button type="button" class="btn" id="prompt-salvar">Salvar</button>
+        <button type="button" class="btn" id="prompt-duplicar">Duplicar</button>
+        <button type="button" class="btn" id="prompt-restaurar">Restaurar original</button>
+        <button type="button" class="btn btn--perigo" id="prompt-excluir">Excluir</button>
+        <button type="button" class="btn btn--sutil" id="prompt-exportar">Exportar</button>
+        <button type="button" class="btn btn--sutil" id="prompt-importar">Importar</button>
+        <input type="file" id="prompt-arquivo" accept="application/json,.json" hidden>
+      </div>
+
+      <ul class="prompts__problemas" id="prompt-problemas" aria-live="polite"></ul>
+      <label class="campo"><span class="campo__rotulo">Prompt pronto</span><textarea id="prompt-previa" rows="10" readonly></textarea></label>
+      <button type="button" class="btn btn--primario" id="prompt-copiar">Copiar prompt</button>
+    </section>
+
+    <section class="prompts__painel" aria-labelledby="importar-titulo">
+      <h2 id="importar-titulo">2. Importar o mapa gerado</h2>
+      <p>Cole a resposta da IA ao prompt "Mapa de estudo". Nada é gravado antes da sua confirmação.</p>
+      <label class="campo"><span class="campo__rotulo">Resposta da IA</span><textarea id="mapa-resposta" rows="10"></textarea></label>
+      <ul class="prompts__problemas" id="mapa-erros" aria-live="assertive"></ul>
+      <button type="button" class="btn btn--primario" id="mapa-previa">Ver prévia</button>
+    </section>
+
+    <noscript><p class="aviso">Este aplicativo precisa de JavaScript e de um servidor local ou hospedagem estática.</p></noscript>
+  </main>
+
+  <script type="module" src="js/pages/prompts.js"></script>
+</body>
+</html>
