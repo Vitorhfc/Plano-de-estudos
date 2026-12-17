@@ -31,37 +31,8 @@
 .leitor__paginas { justify-content: center; }
 .leitor__paginas input { width: 5rem; min-height: 2.5rem; }
 .leitor__aviso { color: var(--tinta-suave); text-align: center; }
-.leitor__aviso--documento {
-  padding: var(--espaco-3);
-  color: var(--tinta);
-  text-align: start;
-  border: 1px solid var(--alerta);
-  border-radius: var(--raio-painel);
-}
-.leitor__sinal-pagina { color: var(--tinta-suave); font-size: var(--tamanho-pequeno); font-weight: 700; }
-p.leitor__sinal-pagina { margin: 0 0 var(--espaco-3); text-align: center; }
 .leitor__folha { overflow: auto; }
-.leitor__folha canvas { display: block; max-width: none; background: #fff; }
-.leitor__pagina { position: relative; width: max-content; margin-inline: auto; }
-/* Camada de texto do PDF.js: invisível sobre o canvas, só para seleção e grifos. */
-.leitor__camada {
-  position: absolute;
-  inset: 0;
-  overflow: clip;
-  line-height: 1;
-  text-align: initial;
-  text-size-adjust: none;
-  forced-color-adjust: none;
-  mix-blend-mode: multiply;
-}
-.leitor__camada :is(span, br) {
-  position: absolute;
-  color: transparent;
-  white-space: pre;
-  cursor: text;
-  transform-origin: 0 0;
-}
-.leitor__camada span.markedContent { top: 0; height: 0; }
+.leitor__folha canvas { display: block; max-width: none; margin-inline: auto; background: #fff; }
 .leitor__sumario { margin-block-end: var(--espaco-4); }
 .leitor__sumario ul { padding: 0; list-style: none; }
 
@@ -113,26 +84,38 @@ p.leitor__sinal-pagina { margin: 0 0 var(--espaco-3); text-align: center; }
 }
 .leitor__epub iframe { border: 0; }
 
-/* Barra flutuante: "Marcar aqui" e "Nota aqui" registram a posição atual, então não podem sair da tela ao rolar. */
-.leitor__anotar {
-  position: fixed;
-  inset-block-end: calc(var(--nav-altura, 4rem) + var(--espaco-3) + env(safe-area-inset-bottom, 0px));
-  inset-inline: 0;
-  z-index: var(--z-toast, 30);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--espaco-2);
-  width: max-content;
-  max-width: calc(100% - 2 * var(--espaco-3));
-  margin-inline: auto;
-  padding: var(--espaco-2);
-  background: var(--superficie);
-  border: 1px solid var(--borda);
-  border-radius: var(--raio-painel);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+.leitor__anotar { display: flex; flex-wrap: wrap; gap: var(--espaco-2); }
+.leitor__anotar[hidden] { display: none; }
+
+/* Cores de grifo (única fonte: o EPUB lê estas variáveis pelo JavaScript). */
+:root {
+  --grifo-amarelo: var(--grifo);
+  --grifo-verde: #8EE59B;
+  --grifo-azul: #8CC8FF;
+  --grifo-rosa: #FF9EC4;
+  --grifo-laranja: #FFB86B;
 }
-#leitor { padding-block-end: calc(var(--nav-altura, 4rem) + 6rem); }
+
+mark.grifo { color: var(--sobre-grifo); border-radius: 2px; }
+.grifo--amarelo { background: var(--grifo-amarelo); }
+.grifo--verde { background: var(--grifo-verde); }
+.grifo--azul { background: var(--grifo-azul); }
+.grifo--rosa { background: var(--grifo-rosa); }
+.grifo--laranja { background: var(--grifo-laranja); }
+
+.grifo-cor {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  vertical-align: middle;
+  border: 1px solid var(--borda);
+  border-radius: 50%;
+}
+.grifo-cor--amarelo { background: var(--grifo-amarelo); }
+.grifo-cor--verde { background: var(--grifo-verde); }
+.grifo-cor--azul { background: var(--grifo-azul); }
+.grifo-cor--rosa { background: var(--grifo-rosa); }
+.grifo-cor--laranja { background: var(--grifo-laranja); }
 
 .anotacoes .linha { grid-template-columns: minmax(0, 1fr); }
 .anotacoes .linha__acoes { flex-wrap: wrap; }
@@ -148,82 +131,11 @@ p.leitor__sinal-pagina { margin: 0 0 var(--espaco-3); text-align: center; }
 .anotacao__nota { white-space: pre-wrap; }
 .anotacao__aviso { color: var(--alerta); font-weight: 700; }
 
-/* Marcadores e notas de posição no Markdown: barra lateral no bloco (classes só visuais). */
-:root {
-  --sinal-marcador: var(--caneta, #2457a6);
-  --sinal-nota: var(--alerta, #b45309);
-}
-.leitor__sinal { padding-inline-start: var(--espaco-3); }
-.leitor__sinal--marcador { box-shadow: inset 4px 0 0 var(--sinal-marcador); }
-.leitor__sinal--nota { box-shadow: inset 4px 0 0 var(--sinal-nota); }
-.leitor__sinal--marcador.leitor__sinal--nota {
-  box-shadow: inset 4px 0 0 var(--sinal-marcador), inset 8px 0 0 var(--sinal-nota);
-}
-
-.anotacoes__filtros { display: flex; flex-wrap: wrap; gap: var(--espaco-3); }
-.anotacoes__filtros[hidden] { display: none; }
-.anotacoes__filtros .campo { flex: 1 1 10rem; min-width: 0; }
-.anotacoes__resumo {
-  margin-block: var(--espaco-3);
-  color: var(--tinta-suave);
-  font-size: var(--tamanho-pequeno);
-}
-
 .leitor__destaque { animation: leitor-destacar 2.4s var(--curva); }
 @keyframes leitor-destacar {
   from { background: var(--grifo-suave); }
   to { background: transparent; }
 }
-
-/* Grifos */
-:root {
-  --grifo-amarelo: #ffe24a;
-  --grifo-verde: #a8e6a1;
-  --grifo-azul: #a9d4ff;
-  --grifo-rosa: #ffb3d1;
-  --grifo-roxo: #d5bbff;
-}
-.grifo--amarelo { --cor-grifo: var(--grifo-amarelo); }
-.grifo--verde { --cor-grifo: var(--grifo-verde); }
-.grifo--azul { --cor-grifo: var(--grifo-azul); }
-.grifo--rosa { --cor-grifo: var(--grifo-rosa); }
-.grifo--roxo { --cor-grifo: var(--grifo-roxo); }
-
-mark.grifo { padding: 0; color: #1a1a1a; background: var(--cor-grifo); }
-mark.grifo a { color: inherit; }
-.leitor__camada mark.grifo { color: transparent; background: var(--cor-grifo); }
-
-.grifo-barra {
-  position: fixed;
-  inset-block-end: calc(var(--nav-altura, 4rem) + 5rem + env(safe-area-inset-bottom, 0px));
-  inset-inline: 0;
-  z-index: var(--z-toast, 30);
-  display: flex;
-  align-items: center;
-  gap: var(--espaco-3);
-  width: max-content;
-  max-width: calc(100% - 2 * var(--espaco-3));
-  margin-inline: auto;
-  padding: var(--espaco-2) var(--espaco-3);
-  background: var(--superficie);
-  border: 1px solid var(--borda);
-  border-radius: var(--raio-painel);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
-}
-.grifo-barra[hidden] { display: none; }
-.grifo-cores { display: flex; flex-wrap: wrap; gap: var(--espaco-2); }
-.anotacoes .grifo-cores { margin-block-start: var(--espaco-2); }
-.grifo-cor {
-  width: 2.25rem;
-  height: 2.25rem;
-  padding: 0;
-  background: var(--cor-grifo);
-  border: 1px solid var(--borda);
-  border-radius: 50%;
-  cursor: pointer;
-}
-.grifo-cor[aria-pressed="true"] { outline: 3px solid var(--tinta); outline-offset: 1px; }
-.anotacao__trecho.grifo--borda { border-left-color: var(--cor-grifo); }
 
 @media (max-width: 760px) {
   .biblioteca__filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1,16 +1,16 @@
-// Marcadores e notas por posição (PDF, EPUB e Markdown) grifos e notas por trecho.
-// A posição vem do leitor (posicaoAtual / irPara / sinalizarPosicoes / compararAncoras); a persistência é do repositório.
-// A lista de anotações permite filtrar por tipo e ordenar por data ou pela posição no material.
+// Marcadores e notas por posição no leitor (PDF, EPUB e Markdown).
+// A posição vem do leitor (posicaoAtual / irPara); a persistência é do repositório.
 import { listarAnotacoes, salvarAnotacao } from '../data/repositorio.js';
 import { abrirModal, confirmar } from '../ui/modal.js';
 import { avisar, estadoVazio } from '../ui/avisos.js';
 import { ouvir } from '../core/eventos.js';
+import { CORES_GRIFO } from './leitor.js';
 
 const COR_PADRAO = 'amarelo';
-const CORES = ['amarelo', 'verde', 'azul', 'rosa', 'roxo'];
 const ROTULOS_TIPO = { marcador: 'Marcador', nota: 'Nota', grifo: 'Grifo' };
-const FILTROS_TIPO = [['', 'Todos os tipos'], ['grifo', 'Grifos'], ['nota', 'Notas'], ['marcador', 'Marcadores']];
-const ORDENS = [['recentes', 'Mais recentes'], ['posicao', 'Posição no material']];
+const ROTULOS_COR = {
+  amarelo: 'Amarelo', verde: 'Verde', azul: 'Azul', rosa: 'Rosa', laranja: 'Laranja',
+};
 
 function el(tag, classe, texto) {
   const e = document.createElement(tag);
@@ -44,52 +44,16 @@ function dataLegivel(iso) {
   return Number.isNaN(Date.parse(iso)) ? '' : new Date(iso).toLocaleDateString('pt-BR');
 }
 
-/** Botões das 5 cores. O pointerdown é cancelado para não desfazer a seleção de texto. */
-function paleta(atual, aoEscolher) {
-  const caixa = el('div', 'grifo-cores');
-  for (const cor of CORES) {
-    const b = botao('', `grifo-cor grifo--${cor}`, `Grifar em ${cor}`, () => aoEscolher(cor));
-    b.title = cor;
-    if (atual) b.setAttribute('aria-pressed', String(cor === atual));
-    b.addEventListener('pointerdown', (e) => e.preventDefault());
-    caixa.append(b);
-  }
-  return caixa;
-}
-
-/** Rótulo + select (mesmo padrão dos campos da biblioteca). */
-function campoSelecao(rotulo, pares, valor, aoMudar) {
-  const s = el('select');
-  s.append(...pares.map(([id, texto]) => new Option(texto, id)));
-  s.value = valor;
-  s.addEventListener('change', () => aoMudar(s.value));
-  const bloco = el('label', 'campo');
-  bloco.append(el('span', 'campo__rotulo', rotulo), s);
-  return bloco;
-}
-
-const chaveDoGrifo = (a) => `${chaveDaPosicao(a)}:${a?.inicio ?? ''}:${a?.tamanho ?? ''}`;
-
 /**
  * Liga os botões do leitor às anotações do material.
- * `leitor` é o objeto devolvido por abrirLeitor; `botoes` = { marcar, nota, lista } (elementos).
+ * `leitor` é o objeto devolvido por abrirLeitor; `botoes` = { marcar, nota, lista, grifos } (elementos;
+ * `grifos` é o contêiner dos botões de cor e só é exibido quando o leitor suporta grifos).
  */
 export function montarAnotacoes({ material, leitor, botoes }) {
   let itens = [];
+  let falhas = new Map();
   let rodada = 0;
   let redesenhar = null;
-  let perdidos = new Set();
-  let selecionado = null;
-  let filtroTipo = '';
-  let ordem = 'recentes';
-
-  async function pintar() {
-    // Marcadores e notas de posição aparecem no material; grifos e notas por trecho são pintados abaixo.
-    leitor.sinalizarPosicoes?.(itens.filter((a) => a.tipo === 'marcador' || (a.tipo === 'nota' && !a.ancora?.texto)));
-    if (!leitor.pintarGrifos) return;
-    const grifos = itens.filter((a) => a.tipo === 'grifo' || (a.tipo === 'nota' && a.ancora?.texto));
-    perdidos = new Set(await leitor.pintarGrifos(grifos));
-  }
 
   async function recarregar() {
     const minha = ++rodada;
@@ -97,66 +61,41 @@ export function montarAnotacoes({ material, leitor, botoes }) {
     if (minha !== rodada) return;
     itens = lista.slice().sort((a, b) => String(b.atualizadoEm ?? '').localeCompare(String(a.atualizadoEm ?? '')));
     botoes.lista.textContent = itens.length ? `Anotações (${itens.length})` : 'Anotações';
-    await pintar();
+    redesenhar?.();
+    if (typeof leitor.aplicarGrifos !== 'function') return;
+    // Redesenha os grifos (mais antigos primeiro) e guarda os que não puderam ser recuperados.
+    const grifos = itens.filter((a) => a.tipo === 'grifo').reverse();
+    const resultado = await leitor.aplicarGrifos(grifos);
     if (minha !== rodada) return;
+    falhas = resultado;
     redesenhar?.();
   }
 
-  async function mudarCor(anotacao, cor) {
-    await salvarAnotacao({ ...anotacao, cor });
-    await recarregar();
-  }
-
   async function grifar(cor) {
-    if (!selecionado) return;
-    const { ancora, trecho } = selecionado;
-    selecionado = null;
-    barra.hidden = true;
-    leitor.limparSelecao();
-    const chave = chaveDoGrifo(ancora);
-    const existente = itens.find((a) => a.tipo === 'grifo' && chaveDoGrifo(a.ancora) === chave);
-    if (existente) {
-      await mudarCor(existente, cor);
-      return;
-    }
+    const selecao = await leitor.selecaoAtual();
+    if (!selecao) throw new Error('Selecione um trecho do texto antes de escolher a cor.');
     await salvarAnotacao({
-      materialId: material.id, tipo: 'grifo', cor, ancora, trecho, nota: '',
+      materialId: material.id, tipo: 'grifo', cor, ancora: selecao.ancora, trecho: selecao.trecho, nota: '',
     });
+    leitor.limparSelecao?.();
     await recarregar();
+    avisar('Grifo salvo.', 'ok');
   }
 
-  function anotarTrecho() {
-    if (!selecionado) return;
-    const { ancora, trecho } = selecionado;
-    abrirEditorDeNota({
-      titulo: 'Nota sobre o trecho',
-      rotuloPosicao: ancora.rotulo,
-      aoSalvar: async (nota) => {
-        await salvarAnotacao({
-          materialId: material.id, tipo: 'nota', cor: COR_PADRAO, ancora, trecho, nota,
-        });
-        selecionado = null;
-        barra.hidden = true;
-        leitor.limparSelecao();
-        await recarregar();
-        avisar('Nota salva.', 'ok');
-      },
-    });
+  function montarBotoesDeCor() {
+    for (const cor of CORES_GRIFO) {
+      const b = el('button', 'btn btn--icone');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Grifar em ${ROTULOS_COR[cor].toLowerCase()}`);
+      b.title = `Grifar em ${ROTULOS_COR[cor].toLowerCase()}`;
+      b.append(el('span', `grifo-cor grifo-cor--${cor}`));
+      // Mantém o texto selecionado ao clicar no botão.
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => grifar(cor).catch(relatar));
+      botoes.grifos.append(b);
+    }
+    botoes.grifos.hidden = false;
   }
-
-  const barra = el('div', 'grifo-barra');
-  barra.hidden = true;
-  barra.setAttribute('role', 'toolbar');
-  barra.setAttribute('aria-label', 'Grifar o trecho selecionado');
-  const notaDoTrecho = botao('Nota', 'btn', 'Escrever nota sobre o trecho selecionado', anotarTrecho);
-  notaDoTrecho.addEventListener('pointerdown', (e) => e.preventDefault());
-  barra.append(el('span', '', 'Grifar'), paleta(null, (cor) => grifar(cor).catch(relatar)), notaDoTrecho);
-  botoes.marcar.parentElement.querySelector('.grifo-barra')?.remove();
-  botoes.marcar.parentElement.append(barra);
-  leitor.aoSelecionar?.((selecao) => {
-    selecionado = selecao;
-    barra.hidden = !selecao;
-  });
 
   function capturar() {
     const posicao = leitor.posicaoAtual?.();
@@ -232,10 +171,9 @@ export function montarAnotacoes({ material, leitor, botoes }) {
 
   async function remover(anotacao) {
     const rotulo = anotacao.ancora?.rotulo || 'posição salva';
-    const nomes = { nota: 'esta nota', marcador: 'este marcador', grifo: 'este grifo' };
     const sim = await confirmar({
       titulo: 'Remover anotação',
-      mensagem: `Remover ${nomes[anotacao.tipo] ?? 'esta anotação'} (${rotulo})?`,
+      mensagem: `Remover ${anotacao.tipo === 'nota' ? 'esta nota' : 'este marcador'} (${rotulo})?`,
       rotulo: 'Remover',
       perigo: true,
     });
@@ -249,30 +187,30 @@ export function montarAnotacoes({ material, leitor, botoes }) {
     const rotulo = anotacao.ancora?.rotulo || 'Posição salva';
     const texto = el('div');
     const meta = el('div', 'linha__meta');
-    meta.append(el('span', 'selo', ROTULOS_TIPO[anotacao.tipo] ?? anotacao.tipo));
+    if (anotacao.tipo === 'grifo') {
+      const cor = CORES_GRIFO.includes(anotacao.cor) ? anotacao.cor : COR_PADRAO;
+      const amostra = el('span', `grifo-cor grifo-cor--${cor}`);
+      amostra.setAttribute('aria-hidden', 'true');
+      meta.append(amostra, el('span', 'selo', `Grifo ${ROTULOS_COR[cor].toLowerCase()}`));
+    } else {
+      meta.append(el('span', 'selo', ROTULOS_TIPO[anotacao.tipo] ?? anotacao.tipo));
+    }
     const data = dataLegivel(anotacao.atualizadoEm);
     if (data) meta.append(el('span', '', data));
     texto.append(el('span', 'linha__titulo', rotulo), meta);
-    if (anotacao.trecho) {
-      const classe = anotacao.tipo === 'grifo' ? `anotacao__trecho grifo--borda grifo--${anotacao.cor}` : 'anotacao__trecho';
-      texto.append(el('p', classe, anotacao.trecho));
-    }
+    if (anotacao.trecho) texto.append(el('p', 'anotacao__trecho', anotacao.trecho));
     if (anotacao.nota) texto.append(el('p', 'anotacao__nota', anotacao.nota));
     const aviso = el('p', 'anotacao__aviso');
     aviso.setAttribute('role', 'alert');
-    aviso.hidden = true;
-    if (perdidos.has(anotacao.id)) {
-      aviso.textContent = 'Trecho não destacado: não foi localizado com segurança no material.';
-      aviso.hidden = false;
-    }
+    const falha = falhas.get(anotacao.id);
+    aviso.textContent = falha ? `Posição não recuperada: ${falha}` : '';
+    aviso.hidden = !falha;
     texto.append(aviso);
-    if (anotacao.tipo === 'grifo') {
-      texto.append(paleta(anotacao.cor, (cor) => mudarCor(anotacao, cor).catch(relatar)));
-    }
 
     const acoes = el('div', 'linha__acoes');
     acoes.append(botao('Ir', 'btn btn--primario', `Ir para: ${rotulo}`, () => {
       aviso.hidden = true;
+      aviso.textContent = '';
       leitor.irPara(anotacao.ancora).then((resultado) => {
         if (resultado.ok) {
           fechar();
@@ -296,53 +234,20 @@ export function montarAnotacoes({ material, leitor, botoes }) {
 
   function abrirLista() {
     const area = el('div', 'anotacoes');
-    const filtros = el('div', 'anotacoes__filtros');
-    const resumo = el('p', 'anotacoes__resumo');
-    resumo.setAttribute('aria-live', 'polite');
-    const resultado = el('div');
     let modal = null;
     const fechar = () => modal?.close?.();
-    const maisRecentes = (a, b) => String(b.atualizadoEm ?? '').localeCompare(String(a.atualizadoEm ?? ''));
-    const ordenadas = (lista) => {
-      if (ordem !== 'posicao' || !leitor.compararAncoras) return lista.slice().sort(maisRecentes);
-      return lista.slice().sort((a, b) => leitor.compararAncoras(a.ancora, b.ancora) || maisRecentes(a, b));
-    };
     const desenhar = () => {
-      filtros.hidden = !itens.length;
       if (!itens.length) {
-        resumo.textContent = '';
-        estadoVazio(resultado, {
+        estadoVazio(area, {
           titulo: 'Nenhuma anotação ainda',
-          texto: leitor.pintarGrifos
-            ? 'Use “Marcar aqui” ou “Nota aqui”, ou selecione um texto para grifar.'
-            : 'Use “Marcar aqui” ou “Nota aqui” para registrar a posição em que você está.',
-        });
-        return;
-      }
-      const visiveis = ordenadas(itens.filter((a) => !filtroTipo || a.tipo === filtroTipo));
-      resumo.textContent = `${visiveis.length} de ${itens.length} ${itens.length === 1 ? 'anotação' : 'anotações'}`;
-      if (!visiveis.length) {
-        estadoVazio(resultado, {
-          titulo: 'Nenhuma anotação deste tipo',
-          texto: 'Escolha outro tipo no filtro para ver as demais anotações.',
+          texto: 'Use “Marcar aqui” ou “Nota aqui” para registrar a posição em que você está.',
         });
         return;
       }
       const lista = el('ul', 'lista');
-      lista.append(...visiveis.map((a) => itemDaLista(a, fechar)));
-      resultado.replaceChildren(lista);
+      lista.append(...itens.map((a) => itemDaLista(a, fechar)));
+      area.replaceChildren(lista);
     };
-    filtros.append(campoSelecao('Tipo', FILTROS_TIPO, filtroTipo, (valor) => {
-      filtroTipo = valor;
-      desenhar();
-    }));
-    if (leitor.compararAncoras) {
-      filtros.append(campoSelecao('Ordem', ORDENS, ordem, (valor) => {
-        ordem = valor;
-        desenhar();
-      }));
-    }
-    area.append(filtros, resumo, resultado);
     modal = abrirModal({
       titulo: 'Anotações',
       conteudo: area,
@@ -362,7 +267,8 @@ export function montarAnotacoes({ material, leitor, botoes }) {
     }
   });
   botoes.lista.addEventListener('click', abrirLista);
-  for (const b of Object.values(botoes)) b.disabled = false;
+  for (const b of [botoes.marcar, botoes.nota, botoes.lista]) b.disabled = false;
+  if (botoes.grifos && typeof leitor.selecaoAtual === 'function') montarBotoesDeCor();
 
   // Anotações também mudam por sincronização com o Drive.
   ouvir('dados:alterados', () => { recarregar().catch((erro) => console.error(erro)); });

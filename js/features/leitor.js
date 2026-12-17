@@ -21,109 +21,33 @@ function botao(texto, nome, aoClicar) {
 
 const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
 
+/** Cores de grifo aceitas; os valores ficam em css/pages/ler.css (--grifo-<cor>). */
+export const CORES_GRIFO = ['amarelo', 'verde', 'azul', 'rosa', 'laranja'];
+const corValida = (cor) => (CORES_GRIFO.includes(cor) ? cor : 'amarelo');
+
 const naoRecuperada = (motivo) => ({ ok: false, motivo });
-const TRECHO_MUDOU = 'Não foi possível localizar este grifo com segurança: o texto do material parece ter mudado.';
-const corDoGrifo = (cor) => getComputedStyle(document.documentElement).getPropertyValue(`--grifo-${cor}`).trim() || '#ffe24a';
 const FORMATO_INVALIDO = 'Esta anotação não tem uma posição válida para este formato de material.';
-
-/** Ex.: "1 marcador e 2 notas nesta página"; texto vazio quando não há nenhum. */
-function resumoSinais(lista, onde) {
-  const partes = [];
-  const marcadores = lista.filter((a) => a.tipo === 'marcador').length;
-  const notas = lista.filter((a) => a.tipo === 'nota').length;
-  if (marcadores) partes.push(`${marcadores} ${marcadores === 1 ? 'marcador' : 'marcadores'}`);
-  if (notas) partes.push(`${notas} ${notas === 1 ? 'nota' : 'notas'}`);
-  return partes.length ? `${partes.join(' e ')} ${onde}` : '';
-}
-
-/** Compara números; valores inválidos (ausentes, NaN) vão para o fim. */
-function compararNumeros(x, y) {
-  const valido = (v) => Number.isFinite(v);
-  if (valido(x) && valido(y)) return x - y;
-  return (valido(x) ? 0 : 1) - (valido(y) ? 0 : 1);
-}
-
-/** Quantidade de caracteres do início de `raiz` até o ponto (no, deslocamento). */
-function distancia(raiz, no, deslocamento) {
-  const r = document.createRange();
-  r.setStart(raiz, 0);
-  r.setEnd(no, deslocamento);
-  return r.toString().length;
-}
-
-/** Ajusta a seleção para começar e terminar em nós de texto (ex.: parágrafo inteiro selecionado). */
-function emTexto(intervalo) {
-  const raiz = intervalo.commonAncestorContainer;
-  if (raiz.nodeType === 3) return intervalo;
-  const andar = raiz.ownerDocument.createTreeWalker(raiz, 4); // 4 = SHOW_TEXT
-  const partes = [];
-  while (andar.nextNode()) {
-    const no = andar.currentNode;
-    if (!intervalo.intersectsNode(no)) continue;
-    const de = no === intervalo.startContainer ? intervalo.startOffset : 0;
-    const ate = no === intervalo.endContainer ? intervalo.endOffset : no.length;
-    if (no.textContent.slice(de, ate).trim()) partes.push({ no, de, ate });
-  }
-  if (!partes.length) return intervalo;
-  const ajustado = raiz.ownerDocument.createRange();
-  ajustado.setStart(partes[0].no, partes[0].de);
-  ajustado.setEnd(partes.at(-1).no, partes.at(-1).ate);
-  return ajustado;
-}
-
-function limparMarcas(raiz) {
-  for (const marca of raiz.querySelectorAll('mark[data-grifo]')) marca.replaceWith(...marca.childNodes);
-  raiz.normalize();
-}
-
-// Envolve cada pedaço de texto do intervalo em <mark>; o textContent não muda.
-function marcarTrecho(raiz, de, ate, cor, id) {
-  const andar = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
-  const nos = [];
-  while (andar.nextNode()) nos.push(andar.currentNode);
-  let base = 0;
-  for (const no of nos) {
-    const inicio = base;
-    base += no.length;
-    if (base <= de || inicio >= ate || !no.textContent.trim()) continue;
-    let parte = no;
-    const corte = Math.max(0, de - inicio);
-    const fim = Math.min(no.length, ate - inicio);
-    if (fim < parte.length) parte.splitText(fim);
-    if (corte > 0) parte = parte.splitText(corte);
-    const marca = el('mark', `grifo grifo--${cor}`);
-    marca.dataset.grifo = id;
-    parte.replaceWith(marca);
-    marca.append(parte);
-  }
-}
 
 /**
  * Monta o leitor em `area`. `aoMudar(posicao, percentual)` é chamado quando a leitura avança.
  * Devolve { zoom(passo), pagina(passo), posicaoAtual(), irPara(ancora) }.
- * Devolve também (grifos e notas por trecho):
- * - aoSelecionar(fn): chama fn({ ancora, trecho } | null) quando a seleção de texto muda.
- * - pintarGrifos([{ id, cor, ancora }]) -> Promise<ids que não puderam ser localizados>.
- * - limparSelecao()
- *
- * Sinalização e ordenação das anotações por posição:
- * - sinalizarPosicoes([{ tipo, ancora }]): mostra onde há marcadores e notas de posição
- *   (md: barra lateral no bloco; pdf: aviso na barra de páginas; epub: aviso sobre a página atual).
- * - compararAncoras(a, b) -> número (<0, 0, >0): ordem das duas âncoras dentro do material.
- *
- * atualizarTema() (só EPUB): reaplica cor do texto e do fundo lidas das variáveis CSS atuais; chamar após trocar o tema.
  *
  * Âncoras de anotação (objeto gravado em `anotacao.ancora`, sempre com `formato` e `rotulo`):
  * - md:   { formato, bloco, assinatura, rotulo }  (índice do bloco + início do texto, para conferir)
+ *         grifo: + { inicio, fim, texto } (deslocamentos no textContent do bloco)
  * - pdf:  { formato, pagina, paginas, rotulo }
  * - epub: { formato, cfi, href, rotulo }
- * Grifos acrescentam `texto` (trecho exato, para conferir); em md também `inicio` (posição
- * dentro do bloco) e `tamanho`; em pdf `inicio` (posição no texto da página) e `tamanho`;
- * em epub o `cfi` é de intervalo.
+ *         grifo: cfi é um CFI de faixa, + { texto }
  *
  * posicaoAtual() -> { ancora, trecho } | null (ainda sem posição).
  * irPara(ancora) -> Promise<{ ok: true } | { ok: false, motivo }>. Nunca navega para um
  * lugar incerto: se a posição não puder ser confirmada, devolve ok: false com o motivo.
+ *
+ * Grifos (só md e epub; o PDF não tem estes métodos):
+ * selecaoAtual() -> Promise<{ ancora, trecho } | null>; lança Error se a seleção não puder ser usada.
+ * limparSelecao() remove a seleção do texto.
+ * aplicarGrifos(lista) -> Promise<Map<id, motivo>>: redesenha todos os grifos (lista de anotações
+ * com tipo 'grifo'); o Map traz só os que não puderam ser recuperados com segurança (não são desenhados).
  */
 export async function abrirLeitor(area, { blob, tipo, posicao, aoMudar }) {
   if (tipo === 'md') return abrirMarkdown(area, await blob.text(), posicao, aoMudar);
@@ -172,10 +96,7 @@ async function abrirEpub(area, blob, posicao, aoMudar) {
   controles.append(anterior, progresso, proxima);
   const palco = el('div', 'leitor__epub');
   palco.setAttribute('aria-label', 'Conteúdo do livro EPUB');
-  const sinal = el('p', 'leitor__sinal-pagina');
-  sinal.setAttribute('role', 'status');
-  sinal.hidden = true;
-  area.replaceChildren(controles, sinal, palco);
+  area.replaceChildren(controles, palco);
 
   const exibicao = livro.renderTo(palco, {
     width: '100%', height: 'min(72vh, 900px)', spread: 'none', flow: 'paginated',
@@ -191,63 +112,6 @@ async function abrirEpub(area, blob, posicao, aoMudar) {
     a: { color: caneta },
   });
   exibicao.themes.fontSize(`${escala}%`);
-
-  // O EPUB vive em um iframe: trocar o tema da página não o atualiza sozinho.
-  function aplicarCores() {
-    const css = getComputedStyle(document.documentElement);
-    exibicao.themes.override('color', css.getPropertyValue('--tinta').trim() || '#202124');
-    exibicao.themes.override('background-color', css.getPropertyValue('--superficie').trim() || '#ffffff');
-  }
-
-  let avisarSelecao = null;
-  exibicao.hooks.content.register((conteudo) => {
-    conteudo.document.addEventListener('selectionchange', () => {
-      if (!avisarSelecao) return;
-      const selecao = conteudo.window.getSelection();
-      const intervalo = selecao?.rangeCount ? emTexto(selecao.getRangeAt(0)) : null;
-      const texto = intervalo?.toString() ?? '';
-      if (!texto.trim()) { avisarSelecao(null); return; }
-      const cfi = conteudo.cfiFromRange(intervalo);
-      const href = livro.spine.get(conteudo.sectionIndex)?.href ?? null;
-      const pct = Math.round((ultimoLocal?.start?.percentage || 0) * 100);
-      const rotulo = ultimoLocal ? rotuloEpub(ultimoLocal) : `Posição no livro · ${pct}%`;
-      avisarSelecao({
-        ancora: { formato: 'epub', cfi, href, texto, rotulo },
-        trecho: texto.replace(/\s+/g, ' ').trim().slice(0, 300),
-      });
-    });
-  });
-
-  /** Confirma que o intervalo gravado ainda contém o mesmo texto. */
-  async function confereTexto(ancora) {
-    try {
-      const secao = livro.spine.get(ancora.cfi);
-      if (!secao || (ancora.href && arquivoDe(secao.href) !== arquivoDe(ancora.href))) return false;
-      const intervalo = await livro.getRange(ancora.cfi);
-      return intervalo?.toString() === ancora.texto;
-    } catch {
-      return false;
-    }
-  }
-
-  let pintados = [];
-  let fila = Promise.resolve();
-  async function pintar(grifos) {
-    for (const cfi of pintados) exibicao.annotations.remove(cfi, 'highlight');
-    pintados = [];
-    const falhas = [];
-    for (const { id, cor, ancora } of grifos) {
-      if (ancora?.formato !== 'epub' || !ancora.texto || !(await confereTexto(ancora))) {
-        falhas.push(id);
-        continue;
-      }
-      exibicao.annotations.highlight(ancora.cfi, {}, undefined, 'grifo-epub', {
-        fill: corDoGrifo(cor), 'fill-opacity': '0.4', 'mix-blend-mode': 'normal',
-      });
-      pintados.push(ancora.cfi);
-    }
-    return falhas;
-  }
 
   let navegacao = [];
   try {
@@ -297,51 +161,68 @@ async function abrirEpub(area, blob, posicao, aoMudar) {
     return `${titulo || 'Posição no livro'} · ${pct}%`;
   };
 
-  // Marcadores e notas de posição: avisa quando a página atual tem algum.
-  const ClasseCfi = criarLivro.CFI ?? modulo.EpubCFI ?? null;
-  const comparador = ClasseCfi ? new ClasseCfi() : null;
-  const compararCfi = (a, b) => {
+  // Seleção feita dentro da página do livro (iframe); o epub.js avisa com o CFI da faixa.
+  let selecao = null;
+  exibicao.on('selected', (cfi, contents) => {
     try {
-      const r = comparador?.compare(a, b);
-      return Number.isFinite(r) ? r : null;
+      selecao = { cfi, contents, bruto: contents.window.getSelection().toString() };
+    } catch {
+      selecao = null;
+    }
+  });
+
+  const textoDaFaixa = async (cfi) => {
+    try {
+      return (await livro.getRange(cfi))?.toString() ?? null;
     } catch {
       return null;
     }
   };
-  let posicoes = [];
-  function atualizarSinal() {
-    const inicio = ultimoLocal?.start;
-    if (!inicio?.cfi) {
-      sinal.hidden = true;
-      return;
+  const corDoGrifo = (cor) => getComputedStyle(document.documentElement)
+    .getPropertyValue(`--grifo-${corValida(cor)}`).trim() || '#FFE24A';
+  let desenhados = [];
+  let fila = Promise.resolve();
+  async function aplicarGrifosEpub(lista) {
+    for (const cfi of desenhados) {
+      try {
+        exibicao.annotations.remove(cfi, 'highlight');
+      } catch {
+        // Já removido junto com a seção descarregada.
+      }
     }
-    const doEpub = posicoes.filter((a) => a.ancora?.formato === 'epub' && typeof a.ancora.cfi === 'string');
-    let aqui;
-    let onde;
-    if (compararCfi(inicio.cfi, inicio.cfi) === 0) {
-      const fim = ultimoLocal.end?.cfi ?? inicio.cfi;
-      aqui = doEpub.filter((a) => {
-        const depoisDoInicio = compararCfi(a.ancora.cfi, inicio.cfi);
-        const antesDoFim = compararCfi(a.ancora.cfi, fim);
-        return depoisDoInicio !== null && antesDoFim !== null && depoisDoInicio >= 0 && antesDoFim <= 0;
-      });
-      onde = 'nesta página';
-    } else {
-      // Sem comparação de CFI disponível: cai para a seção (menos precisa).
-      const arquivo = arquivoDe(inicio.href);
-      aqui = doEpub.filter((a) => arquivo && arquivoDe(a.ancora.href) === arquivo);
-      onde = 'nesta seção';
+    desenhados = [];
+    const falhas = new Map();
+    for (const g of lista) {
+      const a = g.ancora;
+      if (a?.formato !== 'epub' || typeof a.cfi !== 'string' || typeof a.texto !== 'string' || !a.texto) {
+        falhas.set(g.id, FORMATO_INVALIDO);
+        continue;
+      }
+      const texto = await textoDaFaixa(a.cfi);
+      if (texto === null) {
+        falhas.set(g.id, 'Este trecho não foi encontrado no livro.');
+        continue;
+      }
+      if (texto !== a.texto) {
+        falhas.set(g.id, 'O trecho grifado não confere com o texto atual do livro.');
+        continue;
+      }
+      try {
+        exibicao.annotations.highlight(a.cfi, { id: g.id }, undefined, 'grifo-epub', {
+          fill: corDoGrifo(g.cor), 'fill-opacity': '0.45', 'mix-blend-mode': 'normal',
+        });
+        desenhados.push(a.cfi);
+      } catch {
+        falhas.set(g.id, 'Não foi possível desenhar este grifo.');
+      }
     }
-    const texto = resumoSinais(aqui, onde);
-    sinal.textContent = texto;
-    sinal.hidden = !texto;
+    return falhas;
   }
 
   exibicao.on('relocated', (local) => {
     const cfi = local?.start?.cfi;
     if (!cfi) return;
     ultimoLocal = local;
-    atualizarSinal();
     const percentual = Number.isFinite(local.start.percentage) ? local.start.percentage : 0;
     progresso.textContent = `${Math.round(percentual * 100)}%`;
     anterior.disabled = Boolean(local.atStart);
@@ -361,24 +242,6 @@ async function abrirEpub(area, blob, posicao, aoMudar) {
   }
 
   return {
-    aoSelecionar(fn) { avisarSelecao = fn; },
-    pintarGrifos(grifos) {
-      const vez = fila.then(() => pintar(grifos));
-      fila = vez.catch(() => {});
-      return vez;
-    },
-    limparSelecao() {
-      for (const conteudo of exibicao.getContents()) conteudo.window.getSelection()?.removeAllRanges();
-    },
-    atualizarTema: aplicarCores,
-    sinalizarPosicoes(lista) {
-      posicoes = lista;
-      atualizarSinal();
-    },
-    compararAncoras(a, b) {
-      const r = compararCfi(a?.cfi, b?.cfi);
-      return r ?? compararNumeros(a?.cfi ? 0 : NaN, b?.cfi ? 0 : NaN);
-    },
     zoom(passo) {
       escala = limitar(escala + passo * 10, 80, 200);
       exibicao.themes.fontSize(`${escala}%`);
@@ -391,6 +254,46 @@ async function abrirEpub(area, blob, posicao, aoMudar) {
         ancora: { formato: 'epub', cfi, href: ultimoLocal.start.href ?? null, rotulo: rotuloEpub(ultimoLocal) },
         trecho: '',
       };
+    },
+    async selecaoAtual() {
+      if (!selecao) return null;
+      const { cfi, contents, bruto } = selecao;
+      let viva = false;
+      try {
+        const sel = contents.window.getSelection();
+        viva = !sel.isCollapsed && sel.toString() === bruto;
+      } catch {
+        viva = false;
+      }
+      if (!viva) {
+        selecao = null;
+        return null;
+      }
+      let texto = null;
+      try {
+        texto = (await livro.getRange(cfi))?.toString() ?? null;
+      } catch {
+        texto = null;
+      }
+      if (!texto) throw new Error('Não foi possível identificar esta seleção com segurança. Selecione de novo.');
+      if (!texto.trim()) return null;
+      const href = livro.spine.get(contents.sectionIndex)?.href ?? ultimoLocal?.start?.href ?? null;
+      return {
+        ancora: { formato: 'epub', cfi, href, texto, rotulo: ultimoLocal ? rotuloEpub(ultimoLocal) : 'Trecho do livro' },
+        trecho: texto.trim().slice(0, 300),
+      };
+    },
+    limparSelecao() {
+      try {
+        selecao?.contents.window.getSelection().removeAllRanges();
+      } catch {
+        // A página do livro pode já ter sido descarregada.
+      }
+      selecao = null;
+    },
+    aplicarGrifos(lista) {
+      fila = fila.then(() => aplicarGrifosEpub(lista));
+      return fila;
     },
     async irPara(ancora) {
       const cfi = ancora?.cfi;
@@ -408,7 +311,9 @@ async function abrirEpub(area, blob, posicao, aoMudar) {
       if (ancora.href && secao.href && arquivoDe(secao.href) !== arquivoDe(ancora.href)) {
         return naoRecuperada('Esta posição aponta para outra seção do livro. O arquivo pode ter sido trocado.');
       }
-      if (ancora.texto && !(await confereTexto(ancora))) return naoRecuperada(TRECHO_MUDOU);
+      if (typeof ancora.texto === 'string' && (await textoDaFaixa(cfi)) !== ancora.texto) {
+        return naoRecuperada('O trecho grifado não confere com o texto atual do livro.');
+      }
       try {
         await exibicao.display(cfi);
       } catch {
@@ -427,8 +332,7 @@ function abrirMarkdown(area, texto, posicao, aoMudar) {
     nivel: Number(h.tagName[1]) - 1,
     ir: () => { h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView(); },
   }));
-  const progresso = el('p', 'leitor__progresso', '0% lido');
-  area.replaceChildren(progresso, ...(titulos.length ? [sumario(titulos)] : []), artigo);
+  area.replaceChildren(...(titulos.length ? [sumario(titulos)] : []), artigo);
 
   // Blocos de texto usados como âncora de anotações (índice + início do texto, para conferir).
   const textoDe = (b) => b.textContent.replace(/\s+/g, ' ').trim();
@@ -445,112 +349,75 @@ function abrirMarkdown(area, texto, posicao, aoMudar) {
     return achado;
   };
 
-  /** Bloco gravado na âncora; só aceita outro índice se o início do texto for único. */
+  // Localiza o bloco de uma âncora; para grifos, confere também o texto grifado.
   const acharBloco = (ancora) => {
-    const alvo = blocos[ancora.bloco];
-    if (alvo && assinatura(alvo) === ancora.assinatura) return { alvo, iguais: 1 };
-    const iguais = blocos.filter((b) => assinatura(b) === ancora.assinatura);
-    return { alvo: iguais.length === 1 ? iguais[0] : null, iguais: iguais.length };
-  };
-
-  /** Posição do grifo no texto do artigo, ou null se o trecho não conferir. */
-  const localizar = (ancora) => {
-    if (ancora?.formato !== 'md' || !ancora.texto || !Number.isInteger(ancora.inicio)) return null;
-    const { alvo } = acharBloco(ancora);
-    if (!alvo) return null;
-    const de = distancia(artigo, alvo, 0) + ancora.inicio;
-    const ate = de + ancora.texto.length;
-    return artigo.textContent.slice(de, ate) === ancora.texto ? { alvo, de, ate } : null;
-  };
-
-  const pintarGrifos = async (grifos) => {
-    limparMarcas(artigo);
-    const falhas = [];
-    for (const { id, cor, ancora } of grifos) {
-      const lugar = localizar(ancora);
-      if (lugar) marcarTrecho(artigo, lugar.de, lugar.ate, cor, id);
-      else falhas.push(id);
+    if (ancora?.formato !== 'md' || typeof ancora.assinatura !== 'string' || !ancora.assinatura) {
+      return { motivo: FORMATO_INVALIDO };
     }
-    return falhas;
-  };
-
-  // Marcadores e notas de posição: barra lateral no bloco (só classes; o texto não muda).
-  const sinalizarPosicoes = (lista) => {
-    for (const b of artigo.querySelectorAll('.leitor__sinal')) {
-      b.classList.remove('leitor__sinal', 'leitor__sinal--marcador', 'leitor__sinal--nota');
+    let alvo = blocos[ancora.bloco];
+    if (!alvo || assinatura(alvo) !== ancora.assinatura) {
+      // O índice não confere: só aceita se o mesmo trecho existir uma única vez.
+      const iguais = blocos.filter((b) => assinatura(b) === ancora.assinatura);
+      if (iguais.length !== 1) {
+        return {
+          motivo: iguais.length
+            ? 'Não foi possível localizar esta posição com segurança: o trecho aparece mais de uma vez no texto.'
+            : 'Esta posição não foi encontrada: o texto do material parece ter mudado.',
+        };
+      }
+      [alvo] = iguais;
     }
-    for (const { tipo, ancora } of lista) {
-      if (ancora?.formato !== 'md' || typeof ancora.assinatura !== 'string') continue;
-      const { alvo } = acharBloco(ancora);
-      if (alvo) alvo.classList.add('leitor__sinal', `leitor__sinal--${tipo === 'nota' ? 'nota' : 'marcador'}`);
+    if (ancora.inicio !== undefined || ancora.fim !== undefined || ancora.texto !== undefined) {
+      const { inicio, fim, texto } = ancora;
+      if (!Number.isInteger(inicio) || !Number.isInteger(fim) || fim <= inicio || typeof texto !== 'string'
+        || alvo.textContent.slice(inicio, fim) !== texto) {
+        return { motivo: 'O trecho grifado não confere com o texto atual: o material parece ter mudado.' };
+      }
+    }
+    return { alvo };
+  };
+
+  // Grifos: <mark> em volta do trecho. O textContent do bloco não muda, então os deslocamentos continuam válidos.
+  const deslocamento = (bloco, no, desloc) => {
+    const faixa = document.createRange();
+    faixa.setStart(bloco, 0);
+    faixa.setEnd(no, desloc);
+    return faixa.toString().length;
+  };
+  const limparMarcas = () => {
+    for (const m of artigo.querySelectorAll('mark.grifo')) m.replaceWith(...m.childNodes);
+    artigo.normalize();
+  };
+  const envolver = (bloco, inicio, fim, cor, id) => {
+    const percurso = document.createTreeWalker(bloco, NodeFilter.SHOW_TEXT);
+    const partes = [];
+    let pos = 0;
+    for (let no = percurso.nextNode(); no && pos < fim; no = percurso.nextNode()) {
+      const de = Math.max(inicio, pos);
+      const ate = Math.min(fim, pos + no.nodeValue.length);
+      if (ate > de) partes.push([no, de - pos, ate - pos]);
+      pos += no.nodeValue.length;
+    }
+    for (const [no, a, b] of partes) {
+      const faixa = document.createRange();
+      faixa.setStart(no, a);
+      faixa.setEnd(no, b);
+      const marca = document.createElement('mark');
+      marca.className = `grifo grifo--${cor}`;
+      marca.dataset.anotacao = id;
+      faixa.surroundContents(marca);
     }
   };
-
-  const indiceDoBloco = (ancora) => {
-    if (ancora?.formato !== 'md' || typeof ancora.assinatura !== 'string') return NaN;
-    const { alvo } = acharBloco(ancora);
-    return alvo ? blocos.indexOf(alvo) : ancora.bloco;
-  };
-
-  const selecaoAtual = () => {
-    const selecao = getSelection();
-    if (!selecao?.rangeCount || selecao.isCollapsed) return null;
-    const intervalo = emTexto(selecao.getRangeAt(0));
-    if (!artigo.contains(intervalo.startContainer) || !artigo.contains(intervalo.endContainer)) return null;
-    const bloco = blocos.filter((b) => b.contains(intervalo.startContainer)).at(-1);
-    if (!bloco) return null;
-    const texto = intervalo.toString();
-    if (!texto.trim()) return null;
-    const titulo = tituloDe(bloco);
-    return {
-      ancora: {
-        formato: 'md',
-        bloco: blocos.indexOf(bloco),
-        assinatura: assinatura(bloco),
-        inicio: distancia(artigo, intervalo.startContainer, intervalo.startOffset) - distancia(artigo, bloco, 0),
-        tamanho: texto.length,
-        texto,
-        rotulo: titulo ? titulo.slice(0, 80) : 'Trecho do texto',
-      },
-      trecho: texto.replace(/\s+/g, ' ').trim().slice(0, 300),
-    };
-  };
-
-  let avisarSelecao = null;
-  const aoMudarSelecao = () => {
-    if (!artigo.isConnected) {
-      document.removeEventListener('selectionchange', aoMudarSelecao);
-      return;
-    }
-    avisarSelecao?.(selecaoAtual());
-  };
-  document.addEventListener('selectionchange', aoMudarSelecao);
 
   const altura = () => document.documentElement.scrollHeight - innerHeight;
   const fracao = () => (altura() > 0 ? limitar(scrollY / altura(), 0, 1) : 1);
   scrollTo(0, (Number(posicao) || 0) * Math.max(0, altura()));
-  const registrar = () => {
-    if (!artigo.isConnected) {
-      removeEventListener('scroll', registrar);
-      return;
-    }
-    const percentual = Math.round(fracao() * 100);
-    progresso.textContent = `${percentual}% lido`;
-    aoMudar(fracao().toFixed(4), percentual);
-  };
+  const registrar = () => aoMudar(fracao().toFixed(4), Math.round(fracao() * 100));
   registrar();
   addEventListener('scroll', registrar, { passive: true });
 
   let escala = 100;
   return {
-    aoSelecionar(fn) { avisarSelecao = fn; },
-    pintarGrifos,
-    sinalizarPosicoes,
-    compararAncoras(a, b) {
-      return compararNumeros(indiceDoBloco(a), indiceDoBloco(b))
-        || compararNumeros(a?.inicio ?? -1, b?.inicio ?? -1);
-    },
-    limparSelecao() { getSelection()?.removeAllRanges(); },
     zoom(passo) {
       const antes = fracao();
       escala = limitar(escala + passo * 10, 80, 200);
@@ -572,17 +439,64 @@ function abrirMarkdown(area, texto, posicao, aoMudar) {
         trecho: textoDe(visivel).slice(0, 160),
       };
     },
+    async selecaoAtual() {
+      const sel = getSelection();
+      if (!sel?.rangeCount || sel.isCollapsed) return null;
+      const faixa = sel.getRangeAt(0);
+      if (!artigo.contains(faixa.commonAncestorContainer)) return null;
+      const dono = blocos.filter((b) => b.contains(faixa.startContainer)).pop();
+      const unico = 'Selecione um trecho dentro de um único parágrafo ou item de lista.';
+      if (!dono) throw new Error(unico);
+      const fimNo = faixa.endContainer;
+      let fimDesloc;
+      if (dono.contains(fimNo)) {
+        fimDesloc = deslocamento(dono, fimNo, faixa.endOffset);
+      } else if (faixa.endOffset === 0) {
+        // Triplo clique: a seleção termina no começo do bloco seguinte.
+        fimDesloc = dono.textContent.length;
+      } else {
+        throw new Error(unico);
+      }
+      const bruto = dono.textContent.slice(deslocamento(dono, faixa.startContainer, faixa.startOffset), fimDesloc);
+      const inicio = deslocamento(dono, faixa.startContainer, faixa.startOffset) + (bruto.length - bruto.trimStart().length);
+      const texto = bruto.trim();
+      if (!texto) return null;
+      const fim = inicio + texto.length;
+      if (dono.textContent.slice(inicio, fim) !== texto) {
+        throw new Error('Não foi possível identificar esta seleção com segurança. Selecione de novo.');
+      }
+      const titulo = tituloDe(dono);
+      return {
+        ancora: {
+          formato: 'md',
+          bloco: blocos.indexOf(dono),
+          assinatura: assinatura(dono),
+          inicio,
+          fim,
+          texto,
+          rotulo: titulo ? titulo.slice(0, 80) : `Posição ${Math.round(fracao() * 100)}%`,
+        },
+        trecho: texto.slice(0, 300),
+      };
+    },
+    limparSelecao() { getSelection()?.removeAllRanges(); },
+    async aplicarGrifos(lista) {
+      limparMarcas();
+      const falhas = new Map();
+      for (const g of lista) {
+        const a = g.ancora;
+        const { alvo, motivo } = acharBloco(a);
+        if (!alvo || !Number.isInteger(a?.inicio)) {
+          falhas.set(g.id, motivo ?? FORMATO_INVALIDO);
+          continue;
+        }
+        envolver(alvo, a.inicio, a.fim, corValida(g.cor), g.id);
+      }
+      return falhas;
+    },
     async irPara(ancora) {
-      if (ancora?.formato !== 'md' || typeof ancora.assinatura !== 'string' || !ancora.assinatura) {
-        return naoRecuperada(FORMATO_INVALIDO);
-      }
-      const { alvo, iguais } = acharBloco(ancora);
-      if (!alvo) {
-        return naoRecuperada(iguais
-          ? 'Não foi possível localizar esta posição com segurança: o trecho aparece mais de uma vez no texto.'
-          : 'Esta posição não foi encontrada: o texto do material parece ter mudado.');
-      }
-      if (ancora.texto && !localizar(ancora)) return naoRecuperada(TRECHO_MUDOU);
+      const { alvo, motivo } = acharBloco(ancora);
+      if (!alvo) return naoRecuperada(motivo);
       alvo.scrollIntoView({ block: 'start' });
       alvo.classList.remove('leitor__destaque');
       void alvo.offsetWidth; // reinicia a animação
@@ -620,123 +534,20 @@ async function abrirPdf(area, blob, posicao, aoMudar) {
   numero.setAttribute('aria-label', 'Página');
   const anterior = botao('‹', 'Página anterior', () => ir(atual - 1));
   const proxima = botao('›', 'Próxima página', () => ir(atual + 1));
-  const sinal = el('span', 'leitor__sinal-pagina');
-  sinal.setAttribute('role', 'status');
-  sinal.hidden = true;
   const barra = el('div', 'leitor__paginas');
-  barra.append(anterior, numero, el('span', '', `de ${doc.numPages}`), proxima, sinal);
-  const avisoDoc = el('p', 'leitor__aviso leitor__aviso--documento',
-    'Este PDF parece ser digitalizado (páginas em imagem, sem texto selecionável). O aplicativo não faz OCR, '
-    + 'por isso grifos e notas por trecho não estão disponíveis neste arquivo. '
-    + 'Marcadores e notas por página continuam funcionando.');
-  avisoDoc.setAttribute('role', 'status');
-  avisoDoc.hidden = true;
-  const aviso = el('p', 'leitor__aviso',
-    'Esta página não tem texto selecionável (pode ser digitalizada): não é possível grifar nem anotar trechos nela. '
-    + 'Marcadores e notas da página continuam disponíveis.');
+  barra.append(anterior, numero, el('span', '', `de ${doc.numPages}`), proxima);
+  const aviso = el('p', 'leitor__aviso', 'Esta página não tem texto selecionável (pode ser digitalizada).');
   const folha = el('div', 'leitor__folha');
   const tela = el('canvas');
   tela.setAttribute('aria-hidden', 'true');
-  const papel = el('div', 'leitor__pagina');
-  let camada = el('div', 'leitor__camada');
-  papel.append(tela, camada);
-  folha.append(papel);
-  area.replaceChildren(barra, avisoDoc, aviso, folha);
+  const textoOculto = el('div', 'oculto-visual');
+  folha.append(tela);
+  area.replaceChildren(barra, aviso, folha, textoOculto);
   aviso.hidden = true;
-  let desenhada = 0; // página cuja camada de texto está pronta
-  let grifos = [];
-  let posicoes = [];
-  let digitalizado = false;
-
-  const textos = new Map();
-  async function textoDaPagina(n) {
-    if (!textos.has(n)) {
-      const { items } = await (await doc.getPage(n)).getTextContent();
-      textos.set(n, items.map((i) => i.str ?? '').join(''));
-    }
-    return textos.get(n);
-  }
-
-  // Amostra até 12 páginas espalhadas pelo documento; sem texto em nenhuma, o PDF é tratado como digitalizado.
-  async function verificarDigitalizacao() {
-    const total = doc.numPages;
-    const amostra = Math.min(total, 12);
-    const paginas = new Set();
-    for (let i = 0; i < amostra; i += 1) {
-      paginas.add(amostra === 1 ? 1 : 1 + Math.round((i * (total - 1)) / (amostra - 1)));
-    }
-    for (const n of paginas) {
-      if ((await textoDaPagina(n)).trim()) return;
-    }
-    digitalizado = true;
-    avisoDoc.hidden = false;
-    aviso.hidden = true;
-  }
-
-  async function confereTrecho(ancora) {
-    if (ancora?.formato !== 'pdf' || !ancora.texto || !Number.isInteger(ancora.inicio)) return false;
-    if (ancora.paginas !== doc.numPages || !(ancora.pagina >= 1 && ancora.pagina <= doc.numPages)) return false;
-    const texto = await textoDaPagina(ancora.pagina);
-    return texto.slice(ancora.inicio, ancora.inicio + ancora.texto.length) === ancora.texto;
-  }
-
-  function pintarPagina() {
-    limparMarcas(camada);
-    for (const { id, cor, ancora } of grifos) {
-      if (ancora.pagina !== desenhada) continue;
-      if (camada.textContent.slice(ancora.inicio, ancora.inicio + ancora.texto.length) !== ancora.texto) continue;
-      marcarTrecho(camada, ancora.inicio, ancora.inicio + ancora.texto.length, cor, id);
-    }
-  }
-
-  async function pintarGrifos(lista) {
-    const validos = [];
-    const falhas = [];
-    for (const item of lista) {
-      if (await confereTrecho(item.ancora).catch(() => false)) validos.push(item);
-      else falhas.push(item.id);
-    }
-    grifos = validos;
-    pintarPagina();
-    return falhas;
-  }
-
-  function selecaoAtual() {
-    const selecao = getSelection();
-    if (!desenhada || !selecao?.rangeCount || selecao.isCollapsed) return null;
-    const intervalo = emTexto(selecao.getRangeAt(0));
-    if (!camada.contains(intervalo.startContainer) || !camada.contains(intervalo.endContainer)) return null;
-    const texto = intervalo.toString();
-    if (!texto.trim()) return null;
-    return {
-      ancora: {
-        formato: 'pdf',
-        pagina: desenhada,
-        paginas: doc.numPages,
-        inicio: distancia(camada, intervalo.startContainer, intervalo.startOffset),
-        tamanho: texto.length,
-        texto,
-        rotulo: `Página ${desenhada} de ${doc.numPages}`,
-      },
-      trecho: selecao.toString().replace(/\s+/g, ' ').trim().slice(0, 300),
-    };
-  }
-
-  let avisarSelecao = null;
-  const aoMudarSelecao = () => {
-    if (!folha.isConnected) {
-      document.removeEventListener('selectionchange', aoMudarSelecao);
-      return;
-    }
-    avisarSelecao?.(selecaoAtual());
-  };
-  document.addEventListener('selectionchange', aoMudarSelecao);
 
   async function desenhar() {
     const minha = ++rodada;
     tarefa?.cancel();
-    desenhada = 0;
-    camada.replaceChildren();
     const pagina = await doc.getPage(atual);
     if (minha !== rodada) return;
     const base = pagina.getViewport({ scale: 1 });
@@ -754,24 +565,10 @@ async function abrirPdf(area, blob, posicao, aoMudar) {
       if (erro?.name === 'RenderingCancelledException') return;
       throw erro;
     }
-    const conteudo = await pagina.getTextContent();
+    const { items } = await pagina.getTextContent();
     if (minha !== rodada) return;
-    const nova = el('div', 'leitor__camada');
-    nova.style.setProperty('--scale-factor', vista.scale);
-    camada.replaceWith(nova);
-    camada = nova;
-    await new pdfjs.TextLayer({ textContentSource: conteudo, container: nova, viewport: vista }).render();
-    if (minha !== rodada) return;
-    desenhada = pagina.pageNumber;
-    aviso.hidden = digitalizado || Boolean(nova.textContent.trim());
-    pintarPagina();
-  }
-
-  function atualizarSinal() {
-    const aqui = posicoes.filter((a) => a.ancora?.formato === 'pdf' && a.ancora.pagina === atual);
-    const texto = resumoSinais(aqui, 'nesta página');
-    sinal.textContent = texto;
-    sinal.hidden = !texto;
+    textoOculto.textContent = items.map((i) => i.str).join(' ');
+    aviso.hidden = Boolean(textoOculto.textContent.trim());
   }
 
   function ir(pagina) {
@@ -779,7 +576,6 @@ async function abrirPdf(area, blob, posicao, aoMudar) {
     numero.value = atual;
     anterior.disabled = atual === 1;
     proxima.disabled = atual === doc.numPages;
-    atualizarSinal();
     aoMudar(String(atual), Math.round((atual / doc.numPages) * 100));
     return desenhar();
   }
@@ -812,18 +608,7 @@ async function abrirPdf(area, blob, posicao, aoMudar) {
   });
 
   await ir(atual);
-  verificarDigitalizacao().catch((erro) => console.error(erro));
   return {
-    aoSelecionar(fn) { avisarSelecao = fn; },
-    pintarGrifos,
-    sinalizarPosicoes(lista) {
-      posicoes = lista;
-      atualizarSinal();
-    },
-    compararAncoras(a, b) {
-      return compararNumeros(a?.pagina, b?.pagina) || compararNumeros(a?.inicio ?? -1, b?.inicio ?? -1);
-    },
-    limparSelecao() { getSelection()?.removeAllRanges(); },
     zoom(passo) { escala = limitar(escala + passo * 0.25, 0.5, 3); desenhar(); },
     pagina(passo) { ir(atual + passo); },
     posicaoAtual() {
@@ -841,7 +626,6 @@ async function abrirPdf(area, blob, posicao, aoMudar) {
       if (pagina < 1 || pagina > doc.numPages) {
         return naoRecuperada(`A página ${pagina} não existe neste PDF (${doc.numPages} páginas).`);
       }
-      if (ancora.texto && !(await confereTrecho(ancora).catch(() => false))) return naoRecuperada(TRECHO_MUDOU);
       try {
         await ir(pagina);
       } catch {

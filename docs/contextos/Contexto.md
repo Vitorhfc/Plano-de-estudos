@@ -746,111 +746,56 @@ Plano em lotes: **1** marcadores e notas por posição (os 3 formatos) · **2** 
 - Regenerar `CONTEXTO-JS.md` (inclui o novo `js/features/anotacoes.js` e as mudanças em `js/features/leitor.js` e `js/pages/ler.js`).
 - Regenerar `CONTEXTO-CSS.md` (`ler.html` e `css/pages/ler.css`: classes `leitor__anotar`, `anotacoes`, `anotacao__*`, `leitor__destaque`).
 
-**Próxima etapa:** lote 2 — grifos com 5 cores em Markdown e EPUB. Requisitos: `js/features/leitor.js`, `js/features/anotacoes.js`, `css/pages/ler.css`; confirmar com o usuário os nomes e valores das 5 cores (o modelo só define o padrão `amarelo`).
+**Próxima etapa:** lote 2 (abaixo).
 
 ---
 
-### Lote 2 concluído: grifos em Markdown e EPUB
-
-**Implementado:** seleção de texto abre uma barra com 5 cores (amarelo, verde, azul, rosa, roxo); grifos aparecem no texto, entram na lista de anotações (Ir, trocar cor, Remover) e são redesenhados na sincronização. Grifo cujo trecho não confere não é pintado e é sinalizado na lista. PDF fica para o lote 3.
-
-**Contrato do leitor:** o objeto devolvido em md/epub ganhou `aoSelecionar(fn)`, `pintarGrifos(grifos)` (devolve os ids não localizados) e `limparSelecao()`.
-
-**Âncoras:** md `{ formato, bloco, assinatura, inicio, tamanho, texto, rotulo }`; epub `{ formato, cfi, href, texto, rotulo }` (CFI de intervalo).
-
-**Arquivos alterados:** `js/features/leitor.js`, `js/features/anotacoes.js`, `css/pages/ler.css`, `docs/contextos/Contexto.md`.
-
-**Validação:** Chromium com Markdown e EPUB mínimos (epub.js 0.3.93 local) e com `repositorio`, `modal`, `avisos`, `eventos` e `markdown` simulados: grifar, trocar cor, Ir e recusa de trecho divergente aprovados.
-
-**Pendências:** confirmar em `js/data/modelo.js` que `validarAnotacao` aceita `tipo: 'grifo'` e as 5 cores (arquivo não analisado); testar com os módulos reais, em celular, Safari, temas escuro/sépia e EPUBs reais; regenerar `CONTEXTO-JS.md` e `CONTEXTO-CSS.md`.
-
----
-
-### Lote 3 concluído: grifos e notas por trecho no PDF
-
-**Implementado:** camada de texto do PDF.js (`TextLayer`) sobre o canvas; seleção com grifo nas 5 cores; botão "Nota" na barra de seleção (PDF, EPUB e Markdown), com o trecho destacado; trecho não confirmado não é destacado nem usado em "Ir" e é sinalizado na lista.
-
-**Âncora pdf de trecho:** `{ formato, pagina, paginas, inicio, tamanho, texto, rotulo }`.
-
-**Arquivos alterados:** `js/features/leitor.js`, `js/features/anotacoes.js`, `css/pages/ler.css`, `docs/contextos/Contexto.md`.
-
-**Validação:** Chromium com PDF, EPUB e Markdown mínimos (bibliotecas locais) e com `repositorio`, `modal`, `avisos`, `eventos` e `markdown` simulados. Não testado com os módulos reais.
-
-**Pendências:** confirmar `validarAnotacao` em `js/data/modelo.js`; testar em celular, Safari, temas e arquivos reais; PDF digitalizado não permite grifo (sem OCR); regenerar `CONTEXTO-JS.md` e `CONTEXTO-CSS.md`.
-
-
----
-
-## Estado do desenvolvimento — Lotes A, B e C (acabamento das anotações)
-
-### Lote A concluído: validação de grifos (somente verificação, sem alteração de código)
-
-`validarAnotacao` (`js/data/modelo.js`) já aceita `tipo: 'grifo'` (`VALORES.tipoAnotacao = ['grifo', 'marcador', 'nota']`) e `cor` como texto livre; as 5 cores (amarelo, verde, azul, rosa, roxo) passam sem ajuste. `ancora` aceita qualquer objeto, então os campos de trecho (`texto`, `inicio`, `tamanho`) são preservados. A cor **não** é restrita às 5 do leitor, de propósito, para não rejeitar dados antigos ou vindos de sincronização. `repositorio.salvarAnotacao` não chama `validarAnotacao`; a gravação vai direto ao IndexedDB (`idb.salvarAnotacoes`). Se `idb.js` valida antes de gravar, isso não foi verificado (arquivo não analisado).
-
-### Lote B concluído: sinalização no material, filtro e ordenação
+### Lote 2 concluído: grifos com 5 cores em Markdown e EPUB
 
 **Implementado:**
 
-- Marcadores e notas de posição (nota sem trecho) agora aparecem no material:
-  - Markdown: barra lateral no bloco (azul = marcador, laranja = nota; as duas se ambos existirem). Só classes CSS; o `textContent` não muda, então os grifos continuam válidos.
-  - PDF: aviso na barra de páginas, ex.: "1 marcador nesta página".
-  - EPUB: aviso sobre a página atual, usando comparação de CFI; se a comparação não estiver disponível, cai para a seção ("nesta seção").
-- Lista de anotações com filtro por tipo (todos, grifos, notas, marcadores), ordenação (mais recentes ou posição no material) e resumo "N de M anotações". Estado vazio específico quando o filtro não encontra nada. O filtro e a ordem escolhidos persistem enquanto a página estiver aberta.
+- Botões de cor (amarelo, verde, azul, rosa, laranja) na tela de leitura, exibidos só quando o leitor suporta grifos (Markdown e EPUB). Selecionar o trecho e clicar na cor cria o grifo; o botão não tira a seleção (`mousedown` com `preventDefault`).
+- Markdown: o grifo é um `<mark class="grifo grifo--<cor>" data-anotacao="<id>">` dentro de **um único bloco** (parágrafo, item, título, célula…). Triplo clique é aceito; seleção que atravessa blocos é recusada com mensagem.
+- EPUB: grifo desenhado com `rendition.annotations.highlight` (epub.js), reaplicado automaticamente ao trocar de seção.
+- Grifos entram na lista de anotações (selo com a cor, trecho, Ir e Remover). Os grifos são redesenhados a cada alteração (inclusive por sincronização); os que não puderem ser recuperados **não são desenhados** e aparecem na lista com "Posição não recuperada: <motivo>".
 
-**Contrato do leitor** (`abrirLeitor` mantém a assinatura; o objeto devolvido ganhou dois métodos, ambos opcionais para quem consome, chamados com `?.`):
+**Cores:** a única fonte dos valores é `css/pages/ler.css` (`--grifo-<cor>`; o EPUB lê as variáveis pelo JavaScript). A lista de nomes está em `CORES_GRIFO` (`js/features/leitor.js`). As 4 cores além do amarelo foram escolhidas por mim (o usuário não definiu); `cor` desconhecida cai em amarelo.
 
-- `sinalizarPosicoes([{ tipo, ancora }])`
-- `compararAncoras(a, b)` → número (<0, 0, >0). Âncoras inválidas ou de outro formato vão para o fim.
+**Contrato do leitor (md e epub; o PDF não tem estes métodos):**
 
-**Âncoras e banco:** sem mudanças.
+- `selecaoAtual()` → `Promise<{ ancora, trecho } | null>`; lança `Error` (mensagem em português) se a seleção não puder ser usada.
+- `limparSelecao()`.
+- `aplicarGrifos(lista)` → `Promise<Map<id, motivo>>` (somente falhas).
+- `CORES_GRIFO` exportado por `leitor.js`.
 
-### Lote C concluído: aviso de PDF digitalizado
+**Âncoras de grifo:**
 
-- Ao abrir um PDF, o leitor amostra até 12 páginas espalhadas pelo documento. Se nenhuma tiver texto, mostra um aviso permanente (`.leitor__aviso--documento`) explicando que não há OCR, que grifos e notas por trecho não estão disponíveis e que marcadores e notas por página continuam funcionando. A verificação não bloqueia a abertura.
-- Nesse caso o aviso por página é ocultado, para não duplicar. Em PDFs com texto, páginas sem texto (ex.: capa em imagem) continuam com o aviso por página, agora com a mesma explicação.
-- Limitação: documento com poucas páginas de texto fora da amostra pode ser tratado como com texto (o aviso por página cobre esse caso).
+| Formato | Campos extras | Verificação |
+|---|---|---|
+| md | `inicio`, `fim`, `texto` (deslocamentos no `textContent` do bloco) | bloco localizado como antes **e** `textContent.slice(inicio, fim) === texto` |
+| epub | `cfi` é um CFI de faixa; `texto` | `livro.getRange(cfi).toString() === texto` antes de desenhar e antes de navegar |
 
-**Arquivos alterados:** `js/features/leitor.js`, `js/features/anotacoes.js`, `css/pages/ler.css`, `docs/contextos/Contexto.md`. Não foram alterados `ler.js`, `ler.html`, `modelo.js` nem `repositorio.js`.
+**Arquivos criados:** nenhum.
 
-**Classes CSS novas:** `leitor__sinal`, `leitor__sinal--marcador`, `leitor__sinal--nota`, `leitor__sinal-pagina`, `leitor__aviso--documento`, `anotacoes__filtros`, `anotacoes__resumo`; variáveis `--sinal-marcador` e `--sinal-nota` (em `:root`, com fallback para `--caneta` e `--alerta`).
+**Arquivos alterados:** `js/features/leitor.js`, `js/features/anotacoes.js`, `js/pages/ler.js`, `ler.html`, `css/pages/ler.css`, `docs/contextos/Contexto.md`.
+
+**Contratos preservados:** `abrirLeitor`, repositório e `validarAnotacao` inalterados (tipo `grifo` e `cor` já eram aceitos pelo modelo).
 
 **Validação:**
 
-- Verificação de sintaxe dos módulos alterados: executada, aprovada.
-- Chromium (Playwright) com `leitor.js`, `anotacoes.js` e `ler.css` reais, PDF.js 4.10.38 e epub.js 0.3.93 locais, PDFs e EPUB mínimos gerados para o teste, e `repositorio`, `modal`, `avisos`, `eventos` e `markdown` simulados: 23 verificações aprovadas (sinais em MD/PDF/EPUB, remoção do sinal, filtro, ordenação, estado vazio, PDF com texto sem aviso, PDF digitalizado com aviso e marcador funcionando). Também executado o `validarBanco` real com grifos nas 5 cores.
-- **Não testados:** módulos reais do projeto (`modal.js`, `avisos.js`, `repositorio.js`), EPUB/PDF reais e grandes, celular, Safari, temas escuro/sépia, contraste das cores `--sinal-*` nos temas, sincronização com o Drive.
+- Sintaxe dos 3 módulos JS: executada, aprovada.
+- Markdown em Chromium (módulos do projeto simulados): seleção parcial, seleção entre blocos (recusada), triplo clique, grifos sobrepostos em 2 cores, texto do bloco intacto, limpeza e recusa de grifo com texto divergente: aprovados.
+- EPUB em Chromium com o **epub.js 0.3.93 real** e um EPUB mínimo de 2 capítulos (CDN substituída por cópia local): seleção no iframe, criação pelo botão de cor, desenho com a cor correta, grifo reaparecendo ao voltar à seção, Ir pela lista, remoção e recusa de CFI inexistente: aprovados.
+- **Não testados:** PDF (sem grifos neste lote), EPUBs reais complexos, toque em navegadores móveis (em alguns, tocar num botão pode limpar a seleção do Markdown), `modal.js`/`avisos.js` reais, tema escuro/sépia no EPUB, sincronização com o Drive.
 
 **Pendências conhecidas:**
 
-- Os botões "Marcar aqui" e "Nota aqui" ficam no cabeçalho do leitor. Se o cabeçalho rolar junto com o texto (não há regra sticky em `ler.css`; `global.css` não foi analisado), em Markdown o usuário precisará subir a página para clicar e a posição capturada será a do topo. Confirmar em navegador real; a correção (cabeçalho fixo ou botão flutuante) altera o layout e não foi feita sem aprovação.
-- No EPUB, o aviso usa o intervalo da página atual; após mudar o tamanho da fonte, o intervalo muda, mas o marcador continua válido.
-- Notas por trecho não localizadas continuam sinalizadas só na lista.
+- Grifo em Markdown limitado a um bloco; grifo em EPUB aceita seleção entre elementos.
+- Não há troca de cor nem nota anexada a um grifo existente (só remover e refazer).
+- Clicar no grifo no texto não faz nada; a gestão é pela lista.
 
 **Documentação especializada:**
 
-- Regenerar `CONTEXTO-JS.md` (`js/features/leitor.js`, `js/features/anotacoes.js`; o arquivo atual ainda não inclui `anotacoes.js` nem os lotes de grifos).
-- Regenerar `CONTEXTO-CSS.md` (`css/pages/ler.css`).
+- Regenerar `CONTEXTO-JS.md` (`js/features/leitor.js`, `js/features/anotacoes.js`, `js/pages/ler.js`) e `CONTEXTO-CSS.md` (`ler.html`, `css/pages/ler.css`: `leitor__anotar[hidden]`, `--grifo-<cor>`, `mark.grifo`, `grifo--<cor>`, `grifo-cor`).
 
-**Próxima etapa sugerida:** teste manual em navegador real do fluxo completo de anotações (com os módulos reais), seguido da definição do próximo item do `Objetivo.md` (por exemplo backup incluindo anotações, ou importação de mapas de estudo), que precisa ser confirmado com o usuário.
-
-
----
-
-### Lote D concluído: barra de anotar fixa e tema no EPUB
-
-- `css/pages/ler.css`: `.leitor__anotar` ("Marcar aqui", "Nota aqui", "Anotações") agora é uma barra flutuante fixa acima da navegação, para que a posição capturada seja a de quem está lendo, não a do topo da página. `.grifo-barra` foi elevada para não sobrepor a nova barra; `#leitor` ganhou espaço inferior. Reverter = remover o bloco `position: fixed` de `.leitor__anotar`.
-- `js/features/leitor.js`: o leitor de EPUB devolve `atualizarTema()`, que reaplica cor do texto e do fundo (`--tinta`, `--superficie`) no iframe. Md e PDF não têm o método (chamado com `?.`).
-- `js/pages/ler.js`: guarda o leitor aberto (`leitorAtual`) e chama `atualizarTema()` após `alternarTema()`/`aplicarTema()`.
-- Não testado com `tema.js` real nem em celular. O PDF continua com a página em fundo branco nos temas escuros (limitação do canvas).
-- Regenerar `CONTEXTO-JS.md` (`leitor.js`, `ler.js`) e `CONTEXTO-CSS.md` (`ler.css`).
-
-
----
-
-### Lote E concluído: correções do leitor
-
-- `js/pages/ler.js`: os atalhos de teclado eram registrados a cada chamada de `ler()`; após "Tentar novamente" o zoom e a troca de página disparavam em dobro. Agora `aoTeclar` é registrado uma única vez e usa `leitorAtual`/`tipoAtual`. Mesmas teclas de antes (+/−, setas e PageUp/PageDown em PDF e EPUB).
-- `js/features/leitor.js` (Markdown): indicador "N% lido" acima do texto (item "controle de progresso" de 6.1 do `Objetivo.md`) e remoção do listener de rolagem quando o leitor sai da tela.
-- Sem teste executado. Regenerar `CONTEXTO-JS.md` (`ler.js`, `leitor.js`).
-
-**Próximos lotes (aguardam arquivos):** F backup com anotações (`arquivo-json.js`, `idb.js`, `config-fonte.js`); G importação de mapas de estudo (`mapa.js`, `mapa.html`, `mapa.css`); H painel inicial (`home.js`, `home.html`, `home.css`).
+**Próxima etapa:** lote 3 — grifos e notas no PDF (camada de texto do PDF.js) e acabamento da sinalização de posição não recuperável. Requisitos: `js/features/leitor.js`, `js/features/anotacoes.js`, `css/pages/ler.css`.
