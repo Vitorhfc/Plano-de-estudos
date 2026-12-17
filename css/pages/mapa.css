@@ -21,6 +21,8 @@
   margin: 0;
 }
 
+.mapa__formato[hidden] { display: none; }
+
 .mapa__fonte {
   flex-basis: 100%;
   margin: 0;

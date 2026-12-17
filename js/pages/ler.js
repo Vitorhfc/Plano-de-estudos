@@ -9,6 +9,7 @@ import {
   carregar, salvarMaterial, removerMaterial, obterArquivo, listarArquivos,
 } from '../data/repositorio.js';
 import { abrirLeitor } from '../features/leitor.js';
+import { montarAnotacoes } from '../features/anotacoes.js';
 
 const porId = (id) => document.getElementById(id);
 const TIPOS = { pdf: 'pdf', md: 'md', markdown: 'md', epub: 'epub' };
@@ -238,6 +239,12 @@ async function ler(id) {
     if (!blob) throw new Error('O arquivo não está neste aparelho. Remova o material e importe de novo.');
     const leitor = await abrirLeitor(area, {
       blob, tipo: material.tipo, posicao: material.posicao, aoMudar: criarGravador(material),
+    });
+
+    montarAnotacoes({
+      material,
+      leitor,
+      botoes: { marcar: porId('leitor-marcar'), nota: porId('leitor-nota'), lista: porId('leitor-anotacoes') },
     });
 
     porId('leitor-menos').onclick = () => leitor.zoom(-1);

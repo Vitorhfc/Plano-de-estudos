@@ -84,6 +84,28 @@
 }
 .leitor__epub iframe { border: 0; }
 
+.leitor__anotar { display: flex; flex-wrap: wrap; gap: var(--espaco-2); }
+
+.anotacoes .linha { grid-template-columns: minmax(0, 1fr); }
+.anotacoes .linha__acoes { flex-wrap: wrap; }
+.anotacao__trecho,
+.anotacao__nota,
+.anotacao__aviso { margin: var(--espaco-2) 0 0; overflow-wrap: anywhere; }
+.anotacao__trecho {
+  padding-inline-start: var(--espaco-3);
+  color: var(--tinta-suave);
+  font-style: italic;
+  border-left: 3px solid var(--grifo);
+}
+.anotacao__nota { white-space: pre-wrap; }
+.anotacao__aviso { color: var(--alerta); font-weight: 700; }
+
+.leitor__destaque { animation: leitor-destacar 2.4s var(--curva); }
+@keyframes leitor-destacar {
+  from { background: var(--grifo-suave); }
+  to { background: transparent; }
+}
+
 @media (max-width: 760px) {
   .biblioteca__filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .biblioteca__filtros .campo:first-child { grid-column: 1 / -1; }
