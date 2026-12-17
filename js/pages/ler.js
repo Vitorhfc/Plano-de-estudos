@@ -19,6 +19,9 @@ const TAMANHO_MAXIMO = 100 * 1024 * 1024;
 
 let materias = [];
 let rodada = 0;
+let leitorAtual = null;
+let tipoAtual = null;
+let teclasAtivas = false;
 
 function el(tag, classe, texto) {
   const e = document.createElement(tag);
@@ -225,6 +228,22 @@ function criarGravador(material) {
   };
 }
 
+/** Atalhos do leitor aberto. Registrado uma só vez: "Tentar novamente" chama ler() de novo. */
+function aoTeclar(e) {
+  const leitor = leitorAtual;
+  if (!leitor || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, select, textarea, dialog')) return;
+  const paginado = ['pdf', 'epub'].includes(tipoAtual);
+  if (e.key === '+' || e.key === '=') leitor.zoom(1);
+  else if (e.key === '-') leitor.zoom(-1);
+  else if (paginado && ['ArrowRight', 'PageDown'].includes(e.key)) {
+    e.preventDefault();
+    leitor.pagina(1);
+  } else if (paginado && ['ArrowLeft', 'PageUp'].includes(e.key)) {
+    e.preventDefault();
+    leitor.pagina(-1);
+  }
+}
+
 async function ler(id) {
   porId('biblioteca').hidden = true;
   porId('leitor').hidden = false;
@@ -241,6 +260,8 @@ async function ler(id) {
       blob, tipo: material.tipo, posicao: material.posicao, aoMudar: criarGravador(material),
     });
 
+    leitorAtual = leitor;
+
     montarAnotacoes({
       material,
       leitor,
@@ -249,21 +270,11 @@ async function ler(id) {
 
     porId('leitor-menos').onclick = () => leitor.zoom(-1);
     porId('leitor-mais').onclick = () => leitor.zoom(1);
-    addEventListener('keydown', (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, select, textarea, dialog')) return;
-      if (e.key === '+' || e.key === '=') leitor.zoom(1);
-      else if (e.key === '-') leitor.zoom(-1);
-      else if (material.tipo === 'pdf' && ['ArrowRight', 'PageDown'].includes(e.key)) {
-        e.preventDefault();
-        leitor.pagina(1);
-      } else if (['pdf', 'epub'].includes(material.tipo) && ['ArrowLeft', 'PageUp'].includes(e.key)) {
-        e.preventDefault();
-        leitor.pagina(-1);
-      } else if (material.tipo === 'epub' && ['ArrowRight', 'PageDown'].includes(e.key)) {
-        e.preventDefault();
-        leitor.pagina(1);
-      }
-    });
+    tipoAtual = material.tipo;
+    if (!teclasAtivas) {
+      teclasAtivas = true;
+      addEventListener('keydown', aoTeclar);
+    }
   } catch (erro) {
     console.error(erro);
     estadoErro(area, { titulo: 'Não foi possível abrir o material', texto: erro.message });
@@ -293,6 +304,7 @@ async function iniciar() {
     try {
       alternarTema();
       aplicarTema();
+      leitorAtual?.atualizarTema?.();
     } catch (erro) {
       relatar(erro);
     }
