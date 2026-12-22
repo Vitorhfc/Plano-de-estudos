@@ -213,7 +213,7 @@
             h('button', { className: 'btn', onclick: () => marcar(registro, m.id, 'concluido') }, 'Concluí'),
           ],
         h('button', { className: 'btn primario', onclick: () => copiar(
-          Mapa.montarEnsino(dados.config.promptEnsino ?? PROMPT_ENSINO_PADRAO, registro.mapa, m),
+          Mapa.montarEnsino(dados.config.promptEnsino ?? PROMPT_ENSINO_PADRAO, registro.mapa, m, dados.config.formato),
           'Módulo copiado para o prompt de ensino.') }, 'Estudar'),
         filho
           ? h('a', { className: 'btn', href: `#/mapa/${filho.id}` }, `Abrir submapa (${Mapa.progresso(filho).pct}%)`)
@@ -252,6 +252,10 @@
             h('input', { type: 'checkbox', checked: ocultarFeitos,
               onchange: (e) => { ocultarFeitos = e.target.checked; render(); } }),
             'Ocultar concluídos'),
+          h('label', { className: 'check' }, 'Aula em',
+            h('select', { id: 'formato',
+              onchange: (e) => { dados.config.formato = e.target.value; Store.salvar(); } },
+              ['PDF', 'EPUB'].map((f) => h('option', { value: f, selected: f === (dados.config.formato || 'PDF') }, f)))),
           h('button', { className: 'btn', onclick: () => baixar(`${slug(mapa.tema)}.json`, mapa) }, 'Exportar JSON'),
           h('button', { className: 'btn perigo', onclick: () => {
             if (!confirm(`Excluir o mapa "${mapa.tema}" e o progresso dele?`)) return;
@@ -284,7 +288,7 @@
       h('section', { className: 'card' },
         h('h2', {}, 'Prompts'),
         h('label', { htmlFor: 'prompt' }, 'Mapeamento (usa {{tema}}, {{objetivo}}, {{modulos_anteriores}})'), prompt_,
-        h('label', { htmlFor: 'ensino' }, 'Ensino: cole o seu e use {{modulo}} onde o módulo deve entrar'), ensino,
+        h('label', { htmlFor: 'ensino' }, 'Ensino (usa {{modulo}} e {{formato}})'), ensino,
         h('h2', {}, 'Gemini (opcional)'),
         h('label', { htmlFor: 'chave' }, 'Chave da API (fica só neste navegador)'), chave,
         h('label', { htmlFor: 'modelo' }, 'Modelo'), modelo,
@@ -301,7 +305,11 @@
           h('button', { className: 'btn', onclick: () => {
             prompt_.value = PROMPT_PADRAO;
             toast('Prompt padrão restaurado. Clique em Salvar.');
-          } }, 'Restaurar prompt padrão'))),
+          } }, 'Restaurar prompt de mapeamento'),
+          h('button', { className: 'btn', onclick: () => {
+            ensino.value = PROMPT_ENSINO_PADRAO;
+            toast('Prompt de ensino restaurado. Clique em Salvar.');
+          } }, 'Restaurar prompt de ensino'))),
       h('section', { className: 'card' },
         h('h2', {}, 'Backup'),
         h('p', { className: 'fraco' }, 'Inclui mapas, progresso e prompts. A chave da API não vai no arquivo.'),

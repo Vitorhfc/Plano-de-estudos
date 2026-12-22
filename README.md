@@ -5,7 +5,7 @@ Abra o `index.html` no navegador. Não precisa de build nem de servidor.
 ## Como usar
 1. Informe o tema (e o objetivo, se quiser).
 2. **Copiar prompt**, cole em qualquer IA e traga o JSON de volta. Ou use **Gerar com Gemini**, com a chave cadastrada em Configurações.
-3. No mapa: faça o teste de domínio. **Já sei** pula o módulo; **Estudar** copia o módulo para o seu prompt de ensino.
+3. No mapa: faça o teste de domínio. **Já sei** pula o módulo; **Estudar** copia o prompt de ensino com o módulo; cole em uma IA que gere arquivos para receber a aula em PDF ou EPUB (escolha no topo do mapa).
 4. Módulos com **Expandir** geram um submapa ligado ao original.
 
 Para testar sem IA, abra `exemplos/mapa-exemplo.json` pela tela inicial.

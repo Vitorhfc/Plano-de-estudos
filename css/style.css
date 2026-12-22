@@ -25,6 +25,7 @@ p { margin: 6px 0; }
 .fraco { color: var(--fraco); font-size: .9rem; }
 label { display: block; margin: 12px 0 4px; font-size: .9rem; font-weight: 600; }
 input:not([type=checkbox]), textarea { width: 100%; padding: 10px; font: inherit; color: inherit; background: var(--fundo); border: 1px solid var(--borda); border-radius: 8px; }
+select { padding: 6px 8px; font: inherit; color: inherit; background: var(--fundo); border: 1px solid var(--borda); border-radius: 8px; }
 textarea { font: 13px/1.45 ui-monospace, monospace; resize: vertical; }
 .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .btn { display: inline-block; margin: 0; padding: 8px 14px; font: inherit; font-size: .9rem; font-weight: 500; color: var(--texto); background: transparent; border: 1px solid var(--borda); border-radius: 8px; cursor: pointer; text-decoration: none; }

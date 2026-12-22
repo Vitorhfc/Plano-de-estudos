@@ -14,12 +14,12 @@ const Mapa = (() => {
     return modelo.replace(/\{\{(tema|objetivo|modulos_anteriores)\}\}/g, (_, chave) => valores[chave]);
   }
 
-  function montarEnsino(modelo, mapa, modulo) {
+  function montarEnsino(modelo, mapa, modulo, formato = 'PDF') {
     const dados = JSON.stringify({ tema: mapa.tema, objetivo: mapa.objetivo, modulo }, null, 2);
     if (!modelo.trim()) return dados;
-    return modelo.includes('{{modulo}}')
-      ? modelo.split('{{modulo}}').join(dados)
-      : `${modelo.trim()}\n\n${dados}`;
+    const base = modelo.includes('{{modulo}}') ? modelo : `${modelo.trim()}\n\n{{modulo}}`;
+    const valores = { modulo: dados, formato };
+    return base.replace(/\{\{(modulo|formato)\}\}/g, (_, chave) => valores[chave]);
   }
 
   function extrairJson(texto) {

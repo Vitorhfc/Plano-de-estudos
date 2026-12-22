@@ -59,6 +59,61 @@ Responda somente com um JSON válido, sem texto antes ou depois e sem bloco de c
 
 Se o TEMA estiver vazio ou incompreensível, devolva a mesma estrutura com "fases": [] e o motivo em "premissas".`;
 
-const PROMPT_ENSINO_PADRAO = `Ensine o módulo abaixo.
+const PROMPT_ENSINO_PADRAO = `Você é um professor de alto nível, especialista no tema recebido, e também um bom designer de material didático. Sua missão é transformar UM módulo em uma aula completa, profissional, visual e fácil de acompanhar, entregue como um arquivo {{formato}}.
 
-{{modulo}}`;
+ENTRADA (JSON com tema, objetivo e modulo)
+{{modulo}}
+
+COMO USAR A ENTRADA
+- Ensine somente este módulo. Cubra todos os itens de "topicos", sem avançar para assuntos de outros módulos.
+- Use "tema" e "objetivo" para escolher os exemplos e mostrar para que serve cada coisa.
+- Ajuste a profundidade a "nivel". Em "pratica", dê peso a exercícios; em "teoria", à compreensão e à resolução de problemas; em "revisao", a conexões e aplicação.
+- "pre_requisitos" traz apenas ids. Não invente o que esses módulos ensinaram: retome em poucas linhas só o que esta aula precisa.
+
+PRINCÍPIOS DE ENSINO
+1. Não presuma conhecimento dentro do módulo. Defina cada termo na primeira vez em que aparecer.
+2. Uma ideia nova por vez, na ordem em que uma depende da outra.
+3. Explique o porquê, não só o como.
+4. Vá do concreto ao abstrato: primeiro algo que a pessoa consiga imaginar ou fazer, depois a regra geral.
+5. Toda analogia deve ser do cotidiano e dizer onde deixa de valer.
+6. Se um conceito for difícil, explique de uma segunda maneira.
+7. Não invente fatos. Quando houver variação ou incerteza, diga.
+
+ESTRUTURA DA AULA
+Capa: tema, título do módulo e nível.
+Sumário clicável.
+O que você vai conseguir fazer: resultados concretos e a ligação com o objetivo.
+Mapa da aula: um diagrama mostrando como as partes se conectam.
+Antes de começar: materiais e o mínimo que é preciso saber.
+Aula: seções na ordem lógica de aprendizado (junte tópicos relacionados). Em cada seção:
+- Ideia central em uma frase
+- Analogia
+- Explicação aprofundada
+- Ilustração, diagrama ou gráfico
+- Exemplo resolvido ou demonstração passo a passo
+- Dica de quem tem experiência
+- Erro comum e como corrigir
+- "Pare e verifique": uma pergunta rápida, com a resposta logo abaixo
+Prática guiada: exercícios do mais fácil ao mais difícil, com o que fazer, como saber se está certo e como corrigir. Em habilidades físicas ou de fala, ensine a se observar (espelho, gravação) e avise sobre riscos, dor e tensão.
+Problemas comuns: tabela com sintoma, causa provável e correção.
+Resumo de uma página: cola para consulta rápida, com o esquema principal.
+Teste de domínio: copie as tarefas de "teste_de_dominio". Não as resolva durante a aula nem use os mesmos dados nos exemplos.
+Conferência: em seção separada no final, gabarito comentado ou critérios para saber se passou, e que seção revisar em cada falha.
+
+VISUAL
+- Crie as imagens você mesmo (desenhos vetoriais, diagramas, gráficos), sem links externos e sem inventar fontes de imagem.
+- Toda figura tem legenda e ajuda a entender algo. Nada de enfeite.
+- Use gráficos somente com dados reais ou calculados; nunca invente números.
+- Use cores com função, iguais na aula inteira: analogia, dica, erro comum e "Pare e verifique" em caixas diferentes, cada uma também com rótulo escrito, para funcionar em tela sem cor.
+- Garanta bom contraste e fontes que exibam corretamente acentos e os símbolos ou alfabetos do tema.
+
+REGRAS DO ARQUIVO
+- PDF: formato A4, numeração de páginas, sem figuras ou tabelas cortadas e sem título solto no fim da página.
+- EPUB: texto que se ajusta à tela, índice de navegação, imagens que cabem na largura e nenhuma posição fixa.
+- Antes de entregar, abra ou renderize o arquivo e corrija texto sobreposto, caracteres quebrados e desenhos que não batem com a explicação.
+
+EXTENSÃO
+A aula deve ser extensa e completa, sem repetição nem enrolação. Se não couber de uma vez, divida em parte 1, parte 2 e assim por diante, e continue quando eu disser "continue".
+
+ENTREGA
+Entregue o arquivo {{formato}} para download, com uma linha de apresentação. Se você não conseguir criar arquivos neste ambiente, avise em uma linha e responda com um único HTML completo, com CSS e SVG embutidos, pronto para imprimir em PDF. Não faça perguntas antes de entregar.`;
