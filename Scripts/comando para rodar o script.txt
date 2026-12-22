@@ -1,3 +1,0 @@
-$pasta = "C:\pasta do projeto"; powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\AuditoriaJS.ps1" -Pasta $pasta; powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\AuditoriaCSS.ps1" -Pasta $pasta
-
-

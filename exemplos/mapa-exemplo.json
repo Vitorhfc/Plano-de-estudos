@@ -1,0 +1,69 @@
+{
+  "tema": "Equação do 3º grau",
+  "objetivo": "Dominar o tema",
+  "premissas": ["Exemplo curto, só para testar o app."],
+  "fases": [
+    {
+      "id": "f01",
+      "nome": "Base",
+      "objetivo": "Operar com os pré-requisitos sem travar",
+      "modulos": [
+        {
+          "id": "m001",
+          "titulo": "Operações com frações",
+          "descricao": "Soma, produto e divisão de frações.",
+          "topicos": ["Simplificação", "Divisão de frações"],
+          "pre_requisitos": [],
+          "nivel": "basico",
+          "tipo": "teoria",
+          "prioridade": "alta",
+          "teste_de_dominio": ["Calcule 2/3 × 9/4 ÷ 1/2"],
+          "expandir": false
+        },
+        {
+          "id": "m002",
+          "titulo": "Equação do 2º grau",
+          "descricao": "Raízes e fatoração de trinômios.",
+          "topicos": ["Bhaskara", "Soma e produto"],
+          "pre_requisitos": ["m001"],
+          "nivel": "basico",
+          "tipo": "teoria",
+          "prioridade": "alta",
+          "teste_de_dominio": ["Resolva 2x² - 5x + 2 = 0"],
+          "expandir": false
+        }
+      ]
+    },
+    {
+      "id": "f02",
+      "nome": "Terceiro grau",
+      "objetivo": "Encontrar as raízes de uma cúbica",
+      "modulos": [
+        {
+          "id": "m003",
+          "titulo": "Raízes racionais e redução de grau",
+          "descricao": "Encontrar uma raiz e reduzir a cúbica a uma quadrática.",
+          "topicos": ["Teorema das raízes racionais", "Briot-Ruffini"],
+          "pre_requisitos": ["m002"],
+          "nivel": "intermediario",
+          "tipo": "pratica",
+          "prioridade": "alta",
+          "teste_de_dominio": ["Ache todas as raízes de x³ - 6x² + 11x - 6 = 0"],
+          "expandir": false
+        },
+        {
+          "id": "m004",
+          "titulo": "Método de Cardano",
+          "descricao": "Fórmula geral para a cúbica reduzida.",
+          "topicos": ["Cúbica reduzida", "Discriminante", "Números complexos"],
+          "pre_requisitos": ["m003"],
+          "nivel": "avancado",
+          "tipo": "teoria",
+          "prioridade": "media",
+          "teste_de_dominio": ["Encontre a raiz real de x³ + 6x - 20 = 0 pela fórmula de Cardano"],
+          "expandir": true
+        }
+      ]
+    }
+  ]
+}
