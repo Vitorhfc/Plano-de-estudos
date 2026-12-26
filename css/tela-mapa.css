@@ -1,0 +1,8 @@
+[data-tela="mapa"] .abertura { min-height:420px; text-shadow:0 2px 12px #241634; }
+[data-tela="mapa"] .bloco-menor { border-color:#6b4a86; }
+[data-tela="mapa"] .bloco { min-width:0; overflow-wrap:anywhere; }
+[data-tela="mapa"] .bloco-lateral { align-self:start; }
+[data-tela="mapa"] h3 { font-family:var(--titulo); margin:var(--e3) 0 var(--e1); }
+[data-tela="mapa"] summary { cursor:pointer; font-weight:700; padding:var(--e2) 0; }
+[data-tela="mapa"] .erro { color:#ffd7a8; }
+[data-tela="mapa"] .botao:disabled { opacity:.5; cursor:not-allowed; }

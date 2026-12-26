@@ -1,0 +1,6 @@
+[data-tela="conteudo"] .abertura { min-height:420px; text-shadow:0 2px 12px #12132a; }
+[data-tela="conteudo"] .bloco { min-width:0; overflow-wrap:anywhere; }
+[data-tela="conteudo"] .bloco-lateral { align-self:start; }
+[data-tela="conteudo"] .saida { min-height:520px; }
+[data-tela="conteudo"] legend { font-weight:700; margin-bottom:var(--e1); }
+[data-tela="conteudo"] a.botao { display:inline-block; text-decoration:none; }

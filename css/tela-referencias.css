@@ -1,0 +1,8 @@
+[data-tela="referencias"] .abertura { min-height:420px; text-shadow:0 2px 12px #0d0c0c; }
+[data-tela="referencias"] .bloco { min-width:0; overflow-wrap:anywhere; border-radius:6px; }
+[data-tela="referencias"] .bloco-lateral { align-self:start; }
+[data-tela="referencias"] .saida { min-height:440px; }
+[data-tela="referencias"] legend { font-weight:700; margin-bottom:var(--e1); }
+[data-tela="referencias"] .opcoes { margin-bottom:var(--e3); }
+[data-tela="referencias"] .opcao:has(input:disabled) { opacity:.5; cursor:not-allowed; }
+[data-tela="referencias"] .botao:disabled { opacity:.5; cursor:not-allowed; }

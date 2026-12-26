@@ -1,0 +1,21 @@
+/* Largura e distribuição. Carregar por último. */
+.grade, .cartoes, .filtros, .extra { max-width:1600px; margin-inline:auto; }
+.barra { padding-inline:max(var(--e3), calc((100% - 1552px) / 2)); }
+main [data-tela] .abertura { min-height:clamp(200px, 36vh, 360px); padding-inline:max(var(--e3), calc((100% - 1552px) / 2)); }
+.grade { padding-block:var(--e4); align-items:start; }
+.grade > * { min-width:0; }
+.bloco-principal, .bloco-menor { grid-column:1 / span 5; }
+.bloco-lateral { grid-column:6 / span 7; }
+.grade .saida { min-height:60vh; }
+[data-tela="mapa"] .grade > .bloco-menor:last-child,
+[data-tela="mapa"] .grade > .bloco-menor:has(.fases) { grid-column:1 / -1; }
+
+.cartoes { grid-template-columns:repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.cartao:has(details[open]) { grid-column:1 / -1; }
+.cartao summary { padding:var(--e2) 0 0; }
+.fases { columns:280px; column-gap:var(--e4); text-align:left; margin-block:var(--e2); }
+.fases > div { break-inside:avoid; margin-bottom:var(--e3); }
+.fases ol { padding-left:var(--e3); margin:var(--e1) 0 0; }
+
+.extra { padding:0 var(--e3) var(--e5); }
+@media (max-width:760px) { .extra { padding-inline:var(--e2); } .grade .saida { min-height:320px; } }

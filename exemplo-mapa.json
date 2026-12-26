@@ -1,0 +1,53 @@
+{
+  "tema": "Violão",
+  "objetivo": "hobby",
+  "premissas": [
+    "Exemplo de teste, sem busca."
+  ],
+  "fases": [
+    {
+      "id": "f01",
+      "nome": "Primeiro contato",
+      "objetivo": "Tocar uma música simples",
+      "modulos": [
+        {
+          "id": "m001",
+          "titulo": "Postura e afinação",
+          "descricao": "Exemplo.",
+          "topicos": [
+            "Tópico A",
+            "Tópico B"
+          ],
+          "pre_requisitos": [],
+          "nivel": "Básico",
+          "tipo": "prática",
+          "prioridade": "Alta",
+          "teste_de_dominio": [
+            "Toque o acorde Em limpo."
+          ],
+          "expandir": false
+        },
+        {
+          "id": "m002",
+          "titulo": "Primeiros acordes",
+          "descricao": "Exemplo.",
+          "topicos": [
+            "Tópico A",
+            "Tópico B"
+          ],
+          "pre_requisitos": [
+            "m001",
+            "m009"
+          ],
+          "nivel": "Básico",
+          "tipo": "prática",
+          "prioridade": "Alta",
+          "teste_de_dominio": [
+            "Toque o acorde Em limpo."
+          ],
+          "expandir": true
+        }
+      ]
+    }
+  ]
+}
