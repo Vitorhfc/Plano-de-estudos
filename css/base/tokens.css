@@ -1,0 +1,82 @@
+:root {
+  color-scheme: light dark;
+
+  /* #region Cores */
+  --papel: #f2f5fa;
+  --folha: #ffffff;
+  --folha-suave: #f7f9fd;
+  --tinta: #172a54;
+  --tinta-suave: #52628a;
+  --linha: #d9e1ef;
+  --linha-forte: #b4c0d9;
+  --marca: #ffe45c;
+  --realce: #ffe45c;
+  --primario: #172a54;
+  --primario-hover: #243b76;
+  --primario-texto: #ffffff;
+  --alerta: #b3261e;
+  --alerta-suave: #fdeceb;
+  --sucesso: #1d7a4b;
+  --sucesso-suave: #e2f4ea;
+  --foco: #d99a00;
+  --sobreposicao: rgb(15 26 56 / 0.6);
+  /* #endregion */
+
+  /* #region Prioridades */
+  --prioridade-alta: #b3261e;
+  --prioridade-media: #d98a00;
+  --prioridade-baixa: #3b78c4;
+  /* #endregion */
+
+  /* #region Tipografia */
+  --fonte-titulo: 'Bricolage Grotesque', system-ui, sans-serif;
+  --fonte-texto: 'Source Sans 3', system-ui, sans-serif;
+  /* #endregion */
+
+  /* #region Espaçamento e forma */
+  --esp-1: 0.25rem;
+  --esp-2: 0.5rem;
+  --esp-3: 0.75rem;
+  --esp-4: 1rem;
+  --esp-5: 1.5rem;
+  --esp-6: 2rem;
+  --raio-p: 0.5rem;
+  --raio: 0.75rem;
+  --raio-g: 1.125rem;
+  --altura-controle: 2.75rem;
+  --largura-container: 60rem;
+  --largura-menu: 15rem;
+  /* #endregion */
+
+  /* #region Efeitos */
+  --sombra-1: 0 1px 2px rgb(23 42 84 / 0.08), 0 1px 1px rgb(23 42 84 / 0.04);
+  --sombra-2: 0 8px 20px rgb(23 42 84 / 0.12);
+  --sombra-3: 0 24px 60px rgb(10 20 50 / 0.35);
+  --transicao: 150ms ease;
+  /* #endregion */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --papel: #0e1731;
+    --folha: #16234a;
+    --folha-suave: #1b2a58;
+    --tinta: #e9eefb;
+    --tinta-suave: #a6b4d6;
+    --linha: #2b3b69;
+    --linha-forte: #44588f;
+    --realce: rgb(255 228 92 / 0.32);
+    --primario: #ffe45c;
+    --primario-hover: #ffee8f;
+    --primario-texto: #172a54;
+    --alerta: #ff8a80;
+    --alerta-suave: rgb(255 138 128 / 0.14);
+    --sucesso: #6fd6a0;
+    --sucesso-suave: rgb(111 214 160 / 0.14);
+    --foco: #ffe45c;
+    --sobreposicao: rgb(4 8 20 / 0.72);
+    --prioridade-alta: #ff8a80;
+    --prioridade-media: #ffc24d;
+    --prioridade-baixa: #7fb1ee;
+  }
+}

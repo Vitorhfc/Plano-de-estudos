@@ -1,0 +1,255 @@
+/* Leitor de EPUB (Leitor.html): ocupa a área ao lado do menu lateral.
+   As cores do texto do livro saem dos tokens daqui (ver Leitor.css() em js/leitor.js). */
+.leitor {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.pagina-leitor {
+  overflow: hidden;
+}
+
+.leitor__vazio-tela {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-5);
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+/* #region Temas de leitura (sobrepõem o tema do sistema) */
+.leitor[data-tema='claro'] {
+  color-scheme: light;
+  --papel: #f2f5fa;
+  --folha: #ffffff;
+  --folha-suave: #f7f9fd;
+  --tinta: #172a54;
+  --tinta-suave: #52628a;
+  --linha: #d9e1ef;
+  --linha-forte: #b4c0d9;
+  --realce: #ffe45c;
+  --primario: #172a54;
+  --primario-hover: #243b76;
+  --primario-texto: #ffffff;
+  --alerta: #b3261e;
+  --alerta-suave: #fdeceb;
+  --sucesso: #1d7a4b;
+  --sucesso-suave: #e2f4ea;
+  --foco: #d99a00;
+}
+
+.leitor[data-tema='escuro'] {
+  color-scheme: dark;
+  --papel: #0e1731;
+  --folha: #16234a;
+  --folha-suave: #1b2a58;
+  --tinta: #e9eefb;
+  --tinta-suave: #a6b4d6;
+  --linha: #2b3b69;
+  --linha-forte: #44588f;
+  --realce: rgb(255 228 92 / 0.32);
+  --primario: #ffe45c;
+  --primario-hover: #ffee8f;
+  --primario-texto: #172a54;
+  --alerta: #ff8a80;
+  --alerta-suave: rgb(255 138 128 / 0.14);
+  --sucesso: #6fd6a0;
+  --sucesso-suave: rgb(111 214 160 / 0.14);
+  --foco: #ffe45c;
+}
+
+.leitor[data-tema='sepia'] {
+  color-scheme: light;
+  --papel: #e8dcc0;
+  --folha: #f5eedb;
+  --folha-suave: #efe5cb;
+  --tinta: #3a2e1c;
+  --tinta-suave: #77664a;
+  --linha: #d9cba8;
+  --linha-forte: #bfae86;
+  --realce: #f3d54e;
+  --primario: #3a2e1c;
+  --primario-hover: #54442a;
+  --primario-texto: #f5eedb;
+  --alerta: #9c2a1f;
+  --alerta-suave: #f6e0d4;
+  --sucesso: #2f6b3f;
+  --sucesso-suave: #e0ead2;
+  --foco: #b07a00;
+}
+/* #endregion */
+
+/* #region Barras */
+.leitor__barra,
+.leitor__rodape {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-4);
+  background: var(--folha);
+  box-shadow: var(--sombra-1);
+}
+
+.leitor__barra {
+  border-bottom: 1px solid var(--linha);
+}
+
+.leitor__rodape {
+  border-top: 1px solid var(--linha);
+}
+
+.leitor__barra .topo__menu {
+  width: 2.25rem;
+}
+
+.leitor__ident {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.leitor__livro {
+  overflow: hidden;
+  font-size: 0.8rem;
+  color: var(--tinta-suave);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leitor__capitulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leitor__ajustes {
+  display: flex;
+  gap: var(--esp-2);
+}
+
+.leitor__ajustes select {
+  width: auto;
+  min-height: 2.25rem;
+  padding: 0 2.25rem 0 var(--esp-3);
+  font-size: 0.9rem;
+  font-weight: 600;
+  background-position:
+    calc(100% - 1.15rem) 50%,
+    calc(100% - 0.8rem) 50%;
+}
+
+.leitor__andamento {
+  display: grid;
+  flex: 1;
+  gap: var(--esp-1);
+  justify-items: center;
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+
+.leitor__andamento .progresso {
+  max-width: 24rem;
+}
+/* #endregion */
+
+/* #region Leitura */
+.leitor__palco {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.leitor__quadro {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: var(--folha);
+}
+
+.sumario {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: min(20rem, 100%);
+  overflow-y: auto;
+  padding: var(--esp-2);
+  border-right: 1px solid var(--linha);
+  background: var(--folha);
+  box-shadow: var(--sombra-2);
+}
+
+.sumario__item {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--esp-2) var(--esp-3);
+  padding-left: calc(var(--esp-3) + var(--nivel, 0) * var(--esp-4));
+  border-color: transparent;
+  background: transparent;
+  font-weight: 400;
+  text-align: left;
+}
+
+.sumario__item[aria-current] {
+  background: var(--realce);
+  font-weight: 700;
+}
+
+@media (min-width: 72rem) {
+  /* Em telas largas o sumário empurra o texto em vez de cobri-lo */
+  .sumario {
+    position: static;
+    flex: none;
+    box-shadow: none;
+  }
+}
+/* #endregion */
+
+@media (max-width: 40rem) {
+  .leitor__barra,
+  .leitor__rodape {
+    padding-inline: var(--esp-3);
+  }
+
+  /* Só ícones no celular, para a barra caber */
+  .leitor__rotulo {
+    display: none;
+  }
+
+  .leitor__barra .pequeno:has(.leitor__rotulo) {
+    width: 2.25rem;
+    padding: 0;
+  }
+
+  /* Título do capítulo em uma linha própria; botões e ajustes na de cima */
+  .leitor__barra {
+    flex-wrap: wrap;
+  }
+
+  .leitor__ident {
+    order: 1;
+    flex: 1 0 100%;
+    padding-top: var(--esp-1);
+  }
+
+  .leitor__ajustes {
+    margin-left: auto;
+  }
+}
+
+/* #region Anotações */
+.barra-grifo { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); padding: var(--esp-2); background: var(--folha); border-top: 1px solid var(--linha); }
+.barra-grifo button[data-cor] { width: 2.5rem; border: 1px solid var(--linha-forte); color: #172a54; }
+.sumario--notas { right: 0; left: auto; }
+.anotacao { display: grid; justify-items: end; border-bottom: 1px solid var(--linha); padding-bottom: var(--esp-2); }
+.anotacao .sumario__item { display: grid; overflow-wrap: anywhere; }
+.anotacoes__acoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+/* #endregion */

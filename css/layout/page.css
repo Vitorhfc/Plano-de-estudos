@@ -1,0 +1,30 @@
+body {
+  min-height: 100dvh;
+  background-color: var(--papel);
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--linha) 70%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 100% 2rem;
+}
+
+.container {
+  width: min(100% - 2rem, var(--largura-container));
+  margin-inline: auto;
+}
+
+main.container {
+  display: grid;
+  gap: var(--esp-4);
+  padding-block: var(--esp-5) var(--esp-6);
+}
+
+@media (max-width: 40rem) {
+  .container {
+    width: min(100% - 1.5rem, var(--largura-container));
+  }
+
+  main.container {
+    padding-block: var(--esp-4) var(--esp-5);
+  }
+}
